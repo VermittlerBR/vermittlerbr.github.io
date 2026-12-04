@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Consignações · Atendimento</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <span class="logo">C</span> Consignações
+      <span class="sep">/</span> Atendimento
+      <button hidden id="exit">Sair</button>
+    </header>
+    <main>
+      <section id="entry">
+        <h1>Acesso à equipe</h1>
+        <form id="login">
+          <label
+            >E-mail<input
+              name="login"
+              autocomplete="username"
+              required /></label
+          ><label
+            >Senha<input
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required /></label
+          ><button>Entrar</button>
+        </form>
+        <details>
+          <summary>Recuperar senha</summary>
+          <form id="forgot">
+            <label
+              >E-mail cadastrado<input
+                name="login"
+                type="email"
+                required /></label
+            ><button>Enviar código por e-mail</button>
+          </form>
+          <form id="reset">
+            <label>Código recebido<input name="code" required /></label
+            ><label
+              >Nova senha<input
+                name="password"
+                type="password"
+                minlength="12"
+                required /></label
+            ><button>Redefinir senha</button>
+          </form>
+        </details>
+        <details>
+          <summary>Criar conta de dono</summary>
+          <form id="owner"></form>
+        </details>
+      </section>
+      <section id="desk" hidden>
+        <div class="title">
+          <div>
+            <img
+              hidden
+              id="avatar"
+              width="48"
+              height="48"
+              alt="Foto de perfil"
+            /><small id="profile"></small>
+            <h1>Carteira de clientes</h1>
+          </div>
+          <button id="reload">Atualizar</button>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <label
+          >Pesquisar na carteira<input
+            id="query"
+            type="search"
+            placeholder="Cliente, CPF, matrícula, banco, contrato ou responsável"
+        /></label>
+        <ul id="docs"></ul>
+        <article id="card" hidden></article>
+        <details>
+          <summary>Meu perfil</summary>
+          <form id="profileForm">
+            <label>Nome<input name="name" required /></label>
+            <label>E-mail<input name="login" type="email" required /></label
+            ><label
+              >Senha atual para alterar o e-mail<input
+                name="password"
+                type="password"
+                autocomplete="current-password" /></label
+            ><label
+              >Foto de perfil<input
+                name="photo"
+                type="file"
+                accept="image/png,image/jpeg,image/webp" /></label
+            ><button>Salvar perfil</button>
+          </form>
+        </details>
+        <div id="teamReport"></div>
+        <details id="team" hidden>
+          <summary>Criar usuário da equipe</summary>
+          <form id="users"></form>
+        </details>
+      </section>
+      <p id="status" role="status"></p>
+    </main>
+    <template id="fields"
+      ><label
+        >Nome de exibição<input name="name" required maxlength="80"
+      /></label>
+      <div class="pair">
+        <label>Sigla<input name="initials" required maxlength="5" /></label
+        ><label>Cor<input name="color" type="color" value="#17605c" /></label>
+      </div>
+      <label
+        >E-mail<input
+          type="email"
+          name="login"
+          required
+          autocomplete="email" /></label
+      ><label
+        >Senha (mínimo 12 caracteres)<input
+          type="password"
+          name="password"
+          required
+          minlength="12"
+          autocomplete="new-password" /></label
+    ></template>
+    <script src="./config.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

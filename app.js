@@ -1,0 +1,501 @@
+const el = (id) => document.getElementById(id);
+const key = "consignacoes.session";
+let session,
+  profile,
+  docs = [],
+  marks = [],
+  team = [];
+function leave(message = "") {
+  session = null;
+  localStorage.removeItem(key);
+  el("desk").hidden = el("exit").hidden = true;
+  el("entry").hidden = false;
+  docs = [];
+  marks = [];
+  team = [];
+  profile = null;
+  for (const id of ["card", "docs", "teamReport"]) el(id).replaceChildren();
+  el("status").textContent = message;
+  if (message) window.alert("✕  " + message);
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === key && session && !event.newValue) leave();
+});
+function report(e) {
+  el("status").textContent = e.message;
+}
+async function api(path, body, pdf = false) {
+  const started = session;
+  const headers = {};
+  if (session) headers.Authorization = "Bearer " + session.token;
+  if (body) headers["Content-Type"] = "application/json";
+  const r = await fetch(window.API_ORIGIN + "/api/" + path, {
+    method: body ? "POST" : "GET",
+    headers,
+    body: body && JSON.stringify(body),
+  });
+  if (session !== started) throw Error("Sessão alterada.");
+  if (!r.ok) {
+    const message = (await r.json()).error;
+    if (session && (r.status === 401 || r.status === 402)) leave(message);
+    throw Error(message);
+  }
+  return pdf ? r.blob() : r.json();
+}
+function form(id, handler) {
+  el(id).onsubmit = async (event) => {
+    event.preventDefault();
+    el("status").textContent = "";
+    try {
+      await handler(Object.fromEntries(new FormData(el(id))));
+      el(id).reset();
+    } catch (e) {
+      report(e);
+    }
+  };
+}
+for (const id of ["owner", "users"]) {
+  const f = el(id);
+  f.append(el("fields").content.cloneNode(true));
+  f.insertAdjacentHTML(
+    "beforeend",
+    id === "owner"
+      ? '<label>Convite do administrador<input type="password" name="invite" required></label>'
+      : '<label>Perfil<select name="role"><option value="vendedor">Vendedor</option><option value="digitador">Digitador</option></select></label>',
+  );
+  f.insertAdjacentHTML("beforeend", "<button>Criar conta</button>");
+  form(id, async (data) => {
+    await api(id, data);
+    el("status").textContent = "Conta criada.";
+  });
+}
+function button(label, action) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = () => action().catch(report);
+  return b;
+}
+function node(tag, text, className) {
+  const n = document.createElement(tag);
+  n.textContent = text ?? "";
+  if (className) n.className = className;
+  return n;
+}
+const norm = (x) =>
+  String(x ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+const money = (x) =>
+  x == null
+    ? "—"
+    : x.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function render() {
+  const words = norm(el("query").value).trim().split(/\s+/);
+  el("docs").replaceChildren();
+  let shown = 0;
+  for (const d of docs) {
+    const signatures = marks.filter((m) => m.client === d.client);
+    const terms = norm(JSON.stringify([d, signatures]));
+    if (
+      !words.every(
+        (w) =>
+          terms.includes(w) ||
+          (/^[0-9]+$/.test(w) && terms.replace(/[-./]/g, "").includes(w)),
+      )
+    )
+      continue;
+    shown++;
+    const row = node("li"),
+      name = node("strong", d.data.nome || d.label);
+    if (d.opened) name.append(node("small", "Aberto por " + d.opened));
+    name.append(
+      node(
+        "small",
+        [d.issued, d.data.tipo, d.data.situação].filter(Boolean).join(" · "),
+      ),
+    );
+    row.append(
+      name,
+      node("span", d.data.margem != null ? "R$ " + d.data.margem : "—"),
+      button("Consultar", () => openCard(d)),
+    );
+    el("docs").append(row);
+  }
+  if (!shown)
+    el("docs").append(
+      node(
+        "li",
+        docs.length
+          ? "Nenhum resultado para esta busca."
+          : "Abra um extrato no leitor conectado para iniciar sua carteira.",
+      ),
+    );
+  el("metrics").replaceChildren(
+    node("span", new Set(docs.map((d) => d.client)).size + " clientes"),
+    node("span", docs.length + " documentos"),
+    node("span", shown + " na busca"),
+  );
+}
+function fields(parent, title, values) {
+  const box = node("section", null, "sheet");
+  box.append(node("h3", title));
+  const grid = node("dl", null, "grid");
+  for (const [k, v] of Object.entries(values || {})) {
+    const item = node("div");
+    item.append(node("dt", k), node("dd", v ?? "Não informado"));
+    grid.append(item);
+  }
+  box.append(grid);
+  parent.append(box);
+}
+async function openCard(d) {
+  const path = "docs/" + d.id + "/";
+  await api(path + "open", {});
+  const card = node("div"),
+    data = d.data;
+  el("card").replaceChildren(card);
+  el("card").hidden = false;
+  card.replaceChildren(node("h2", data.nome || d.label));
+  const stage = node("p", "Aberto por " + profile.name);
+  card.append(stage);
+  fields(card, "Identificação", data.identificação || { Documento: d.label });
+  if (Object.keys(data).length === 0)
+    card.append(
+      node(
+        "p",
+        "Reabra o PDF no leitor atualizado para sincronizar margens e contratos.",
+      ),
+    );
+  else {
+    if (data.nota) card.append(node("p", data.nota));
+    if (data.campo)
+      card.append(
+        node(
+          "h3",
+          data.campo +
+            " · " +
+            (data.margem == null ? "Não informada" : "R$ " + data.margem),
+        ),
+      );
+    fields(card, "Margens e valores", data.valores);
+    const contracts = node("details");
+    contracts.append(
+      node(
+        "summary",
+        "Contratos e rubricas (" + (data.itens || []).length + ")",
+      ),
+    );
+    card.append(contracts);
+    for (const item of data.itens || [])
+      fields(
+        contracts,
+        item.Contrato ? "Contrato " + item.Contrato : "Rubrica",
+        item,
+      );
+    await simulation(card, path, data);
+  }
+  const assigned = marks.filter((m) => m.client === d.client);
+  card.append(
+    node("h3", "Responsáveis"),
+    node(
+      "p",
+      assigned.map((m) => m.name + " · " + m.role).join(" / ") ||
+        "Sem responsável",
+    ),
+  );
+  if (session.role !== "dono") {
+    card.append(
+      button("Assinar atendimento", async () => {
+        await api(path + "sign", {});
+        await refresh();
+        await openCard(d);
+      }),
+      button("Concluir meu atendimento", async () => {
+        await api(path + "complete", {});
+        stage.textContent = "Atendimento concluído.";
+      }),
+    );
+  } else {
+    const history = await api(path + "history");
+    const list = node("details");
+    list.append(node("summary", "Histórico do documento"));
+    for (const h of history)
+      list.append(
+        node(
+          "p",
+          new Date(h.at).toLocaleString("pt-BR") +
+            " · " +
+            h.action +
+            " por " +
+            h.name,
+        ),
+      );
+    card.append(list);
+  }
+  const pdf = button("Ver PDF original", async () => {
+    const win = window.open("about:blank");
+    if (!win) throw Error("Permita abrir a nova aba.");
+    win.opener = null;
+    try {
+      const url = URL.createObjectURL(await api(path + "pdf", null, true));
+      win.location.replace(url);
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    } catch (e) {
+      win.close();
+      throw e;
+    }
+  });
+  pdf.className = "secondary";
+  card.append(pdf);
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function simulation(card, path, data) {
+  const box = node("details");
+  box.append(node("summary", "Simular refinanciamento e cartão"));
+  const f = node("form"),
+    options = { lines: {} },
+    result = node("div");
+  for (const [key, label, value] of [
+    ["origin", "Origem (% a.m.)", 2],
+    ["target", "Destino (% a.m.)", 1.6],
+    ["months", "Prazo em meses", 96],
+    ["cost", "Custo por contrato (R$)", 0],
+  ]) {
+    const l = node("label", label),
+      i = node("input");
+    i.type = "number";
+    i.step = "any";
+    i.required = true;
+    i.min = 0;
+    i.value = value;
+    l.append(i);
+    f.append(l);
+    i.name = key;
+    options[key] = value;
+    i.oninput = () => (options[key] = i.value);
+  }
+  const presets = Array.isArray(data.presets) ? data.presets : [];
+  if (presets.length) {
+    const wrap = node("label", "Preset"),
+      select = node("select"),
+      note = node("small");
+    presets.forEach((p, index) => {
+      const o = node("option", p.nome);
+      o.value = index;
+      select.append(o);
+    });
+    wrap.append(select, note);
+    f.prepend(wrap);
+    const apply = () => {
+      const p = presets[Number(select.value)];
+      for (const [key, attr] of Object.entries({
+        origin: "taxa_origem",
+        target: "taxa_nova",
+        cost: "custo_por_contrato",
+        months: "prazo",
+      })) {
+        options[key] = String(p[attr]).replace(",", ".");
+        f.elements[key].value = options[key];
+      }
+      note.textContent = p.instrucao;
+    };
+    apply();
+    select.onchange = () => {
+      apply();
+      calc().catch(report);
+    };
+  }
+  const cardMargin = node("label", "Margem de cartão (R$)"),
+    amount = node("input");
+  amount.type = "number";
+  amount.step = "0.01";
+  amount.value = String(data.valores?.["Líquida Cartão"] ?? "")
+    .replaceAll(".", "")
+    .replace(",", ".");
+  amount.oninput = () => {
+    options.cardMargin = amount.value === "" ? null : Number(amount.value);
+  };
+  cardMargin.append(amount);
+  f.append(cardMargin);
+  async function calc() {
+    const sim = await api(path + "simulate", options);
+    result.replaceChildren(
+      node("p", "Cartão · " + money(sim.card)),
+      node("strong", "Troco total · " + money(sim.total)),
+    );
+    if (!sim.rows.length)
+      result.append(node("p", "Nenhum contrato para portar."));
+    for (const row of sim.rows) {
+      const line = (options.lines[row.index] ??= {}),
+        group = node("fieldset");
+      group.append(
+        node("legend", "Contrato " + row.contract),
+        node(
+          "p",
+          "Quitação " + money(row.payoff) + " · Troco " + money(row.cash),
+        ),
+      );
+      const label = node("label", "Incluir no total"),
+        check = node("input");
+      check.type = "checkbox";
+      check.checked = row.selected;
+      check.onchange = () => {
+        line.selected = check.checked;
+        calc().catch(report);
+      };
+      label.append(check);
+      group.append(label);
+      for (const [k, t] of [
+        ["origin", "Origem por linha"],
+        ["target", "Destino por linha"],
+      ]) {
+        const l = node("label", t),
+          i = node("input");
+        i.type = "number";
+        i.step = "any";
+        i.min = 0;
+        i.placeholder = options[k];
+        i.value = line[k] ?? "";
+        i.oninput = () => {
+          if (i.value === "") delete line[k];
+          else line[k] = i.value;
+        };
+        l.append(i);
+        group.append(l);
+      }
+      result.append(group);
+    }
+  }
+  f.append(result, node("button", "Recalcular"));
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    calc().catch(report);
+  };
+  box.append(f);
+  card.append(box);
+  await calc();
+}
+async function refresh() {
+  const [records, assigned, me] = await Promise.all([
+    api("docs"),
+    api("marks"),
+    api("me"),
+  ]);
+  profile = me;
+  session.role = me.role;
+  docs = records.map(({ sheet, ...d }) => ({
+    ...d,
+    data: JSON.parse(sheet || "{}"),
+  }));
+  marks = assigned;
+  el("profile").textContent = me.name + " · " + me.role;
+  el("avatar").hidden = !me.photo;
+  if (me.photo) el("avatar").src = me.photo;
+  el("profileForm").elements.name.value = me.name;
+  el("profileForm").elements.login.value = me.email;
+  el("team").hidden = me.role !== "dono";
+  el("desk").hidden = el("exit").hidden = false;
+  el("entry").hidden = true;
+  el("teamReport").replaceChildren();
+  if (me.role === "dono") {
+    team = await api("team");
+    const block = node("details");
+    block.append(node("summary", "Atividade da equipe"));
+    for (const email of new Set(team.map((t) => t.login))) {
+      const rows = team.filter((t) => t.login === email);
+      block.append(
+        node("h3", rows[0].name + " · " + rows[0].role),
+        node(
+          "p",
+          rows.filter((r) => r.client && !r.finished).length +
+            " em atendimento · " +
+            rows.filter((r) => r.finished).length +
+            " concluídos",
+        ),
+      );
+      for (const r of rows.filter((t) => t.label))
+        block.append(
+          node(
+            "p",
+            r.label + (r.finished ? " · Concluído" : " · Em atendimento"),
+          ),
+        );
+    }
+    el("teamReport").append(block);
+  }
+  render();
+}
+async function connect(data) {
+  session = data;
+  localStorage.setItem(key, JSON.stringify(data));
+  await refresh();
+}
+form("login", async (data) => connect(await api("login", data)));
+form("forgot", async (data) => {
+  await api("forgot", data);
+  el("status").textContent =
+    "Se houver uma conta, você receberá o código por e-mail.";
+});
+form("reset", async (data) => {
+  await api("reset", data);
+  el("status").textContent = "Senha atualizada. Entre com a nova senha.";
+});
+el("profileForm").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const data = Object.fromEntries(new FormData(e.target)),
+      file = data.photo;
+    data.photo = profile.photo;
+    if (file.size) {
+      if (file.size > 8e6) throw Error("Use uma imagem de até 8 MB.");
+      const img = await createImageBitmap(file),
+        canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 160;
+      const side = Math.min(img.width, img.height);
+      canvas
+        .getContext("2d")
+        .drawImage(
+          img,
+          (img.width - side) / 2,
+          (img.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          160,
+          160,
+        );
+      img.close();
+      data.photo = canvas.toDataURL("image/jpeg", 0.85);
+    }
+    await api("profile", data);
+    el("profileForm").reset();
+    await refresh();
+  } catch (e) {
+    report(e);
+  }
+};
+el("query").oninput = render;
+el("reload").onclick = () => refresh().catch(report);
+el("exit").onclick = async () => {
+  try {
+    await api("logout", {});
+  } finally {
+    leave();
+  }
+};
+async function start() {
+  const pair = new URLSearchParams(location.hash.slice(1)).get("vinculo");
+  if (pair) {
+    history.replaceState(null, "", location.pathname);
+    await connect(await api("exchange", { code: pair }));
+  } else if (localStorage.getItem(key)) {
+    session = JSON.parse(localStorage.getItem(key));
+    await refresh();
+  }
+}
+start().catch(report);
+setInterval(() => {
+  if (session) api("ping").catch(report);
+}, 5000);
