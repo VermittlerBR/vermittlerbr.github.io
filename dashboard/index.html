@@ -26,6 +26,8 @@
               required /></label
           ><button>Entrar</button>
         </form>
+        <form id="secondFactor" hidden><label>Código recebido por e-mail<input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
+          <button>Confirmar acesso</button><button type="button" id="restart" class="secondary">Recomeçar login</button></form>
         <section id="links" hidden>
           <h2>Convites para donos</h2>
           <p>Cada link permite um cadastro e vale por 24 horas.</p>

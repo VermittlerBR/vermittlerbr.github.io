@@ -38,14 +38,25 @@ function form(id, handle) {
 }
 function adminView(token) {
   adminToken = token;
+  el("secondFactor").hidden=true;
   el("admin").hidden = !!token;
   el("links").hidden = !token;
   el("result").hidden = true;
   el("url").value = "";
 }
 if (el("admin")) {
+  let challenge;
+  el("restart").onclick=()=>{challenge=null;adminView(null);statusText("");};
   form("admin", async (data) => {
-    adminView((await post("admin/login", data)).token);
+    challenge=(await post("admin/login",data)).challenge;
+    el("admin").hidden=true;
+    el("secondFactor").hidden=false;
+    el("secondFactor").elements.code.focus();
+    statusText("Enviamos um código válido por cinco minutos.");
+  });
+  form("secondFactor",async data=>{
+    adminView((await post("admin/verify",{challenge,code:data.code})).token);
+    challenge=null;
     statusText("");
   });
   el("issue").onclick = async (event) => {
