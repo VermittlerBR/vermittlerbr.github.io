@@ -122,3 +122,12 @@ dialog::backdrop { background: #112b25a6; }
 .grid dt{color:#456058;font-size:.85rem}.grid dd{margin:4px 0;font-weight:650}
 #card fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0}
 #card input[type=checkbox]{width:auto;justify-self:start}
+body:has(#entry:not([hidden])){background:radial-gradient(ellipse at 15% 10%,#e1eddb,transparent 55%),linear-gradient(135deg,#edf3ec,#f8f8f1);background-attachment:fixed}
+#entry{border-top:0;box-shadow:0 20px 65px -28px #18373055}
+#entry h1{margin-bottom:28px}
+#entry form>button{margin-top:6px;min-height:46px}
+.access-nav{border-top:1px solid var(--line);margin-top:24px;padding-top:17px;text-align:center}
+.access-nav a{color:var(--pine);font-size:.9rem;text-underline-offset:4px}
+#links{display:grid;gap:15px}
+#links h2,#links p{margin:0}
+#result{display:grid;gap:10px;padding:14px;background:var(--wash);border-radius:9px}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Recuperar senha · Consignações</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header><span class="logo">C</span> Consignações</header>
+    <main>
+      <section id="entry">
+        <h1>Recuperar senha</h1>
+        <form id="forgot">
+          <label
+            >E-mail cadastrado<input
+              name="login"
+              type="email"
+              required /></label
+          ><button>Enviar código por e-mail</button>
+        </form>
+        <details>
+          <summary>Já tenho um código</summary>
+          <form id="reset">
+            <label>Código recebido<input name="code" required /></label
+            ><label
+              >Nova senha<input
+                name="password"
+                type="password"
+                minlength="12"
+                required /></label
+            ><button>Redefinir senha</button>
+          </form>
+        </details>
+        <p id="status" role="status"></p>
+        <nav class="access-nav"><a href="/">Voltar ao login</a></nav>
+      </section>
+    </main>
+    <script src="/config.js"></script>
+    <script src="/acesso.js"></script>
+  </body>
+</html>

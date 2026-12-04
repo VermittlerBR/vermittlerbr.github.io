@@ -54,21 +54,17 @@ function form(id, handler) {
     }
   };
 }
-for (const id of ["owner", "users"]) {
-  const f = el(id);
-  f.append(el("fields").content.cloneNode(true));
-  f.insertAdjacentHTML(
-    "beforeend",
-    id === "owner"
-      ? '<label>Convite do administrador<input type="password" name="invite" required></label>'
-      : '<label>Perfil<select name="role"><option value="vendedor">Vendedor</option><option value="digitador">Digitador</option></select></label>',
-  );
-  f.insertAdjacentHTML("beforeend", "<button>Criar conta</button>");
-  form(id, async (data) => {
-    await api(id, data);
-    el("status").textContent = "Conta criada.";
-  });
-}
+const users = el("users");
+users.append(el("fields").content.cloneNode(true));
+users.insertAdjacentHTML(
+  "beforeend",
+  '<label>Perfil<select name="role"><option value="vendedor">Vendedor</option><option value="digitador">Digitador</option></select></label><button>Criar conta</button>',
+);
+form("users", async (data) => {
+  await api("users", data);
+  el("status").textContent = "Conta criada.";
+  await refresh();
+});
 function button(label, action) {
   const b = document.createElement("button");
   b.textContent = label;
@@ -432,15 +428,6 @@ async function connect(data) {
   await refresh();
 }
 form("login", async (data) => connect(await api("login", data)));
-form("forgot", async (data) => {
-  await api("forgot", data);
-  el("status").textContent =
-    "Se houver uma conta, você receberá o código por e-mail.";
-});
-form("reset", async (data) => {
-  await api("reset", data);
-  el("status").textContent = "Senha atualizada. Entre com a nova senha.";
-});
 el("profileForm").onsubmit = async (e) => {
   e.preventDefault();
   try {

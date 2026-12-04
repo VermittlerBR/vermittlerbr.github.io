@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Administração · Consignações</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header><span class="logo">C</span> Consignações</header>
+    <main>
+      <section id="entry">
+        <h1>Administração</h1>
+        <form id="admin">
+          <label
+            >Usuário<input
+              name="login"
+              autocomplete="username"
+              required /></label
+          ><label
+            >Senha<input
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required /></label
+          ><button>Entrar</button>
+        </form>
+        <section id="links" hidden>
+          <h2>Convites para donos</h2>
+          <p>Cada link permite um cadastro e vale por 24 horas.</p>
+          <button id="issue">Gerar link de cadastro</button>
+          <div id="result" hidden>
+            <label>Link de cadastro<input id="url" readonly /></label
+            ><button id="copy" class="secondary">Copiar link</button>
+          </div>
+          <button id="logout" class="secondary">Sair</button>
+        </section>
+        <p id="status" role="status"></p>
+        <nav class="access-nav"><a href="/">Voltar ao login</a></nav>
+      </section>
+    </main>
+    <script src="/config.js"></script>
+    <script src="/acesso.js"></script>
+  </body>
+</html>

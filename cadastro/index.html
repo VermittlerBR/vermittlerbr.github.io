@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Cadastro por convite · Consignações</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header><span class="logo">C</span> Consignações</header>
+    <main>
+      <section id="entry">
+        <h1>Cadastro por convite</h1>
+        <form hidden id="owner">
+          <label
+            >Nome de exibição<input name="name" required maxlength="80"
+          /></label>
+          <div class="pair">
+            <label>Sigla<input name="initials" required maxlength="5" /></label
+            ><label
+              >Cor<input name="color" type="color" value="#17605c"
+            /></label>
+          </div>
+          <label
+            >E-mail<input
+              type="email"
+              name="login"
+              required
+              autocomplete="email" /></label
+          ><label
+            >Senha (mínimo 12 caracteres)<input
+              type="password"
+              name="password"
+              required
+              minlength="12"
+              autocomplete="new-password" /></label
+          ><button>Criar minha conta</button>
+        </form>
+        <p id="status" role="status"></p>
+        <nav class="access-nav"><a href="/">Voltar ao login</a></nav>
+      </section>
+    </main>
+    <script src="/config.js"></script>
+    <script src="/acesso.js"></script>
+  </body>
+</html>
