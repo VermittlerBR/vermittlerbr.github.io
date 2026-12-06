@@ -131,3 +131,4 @@ body:has(#entry:not([hidden])){background:radial-gradient(ellipse at 15% 10%,#e1
 #links{display:grid;gap:15px}
 #links h2,#links p{margin:0}
 #result{display:grid;gap:10px;padding:14px;background:var(--wash);border-radius:9px}
+.profile-docs{display:flex;gap:10px;flex-wrap:wrap}.document-choice{padding:8px 12px;background:var(--wash);border-radius:8px}.document-choice button{padding:5px 10px}

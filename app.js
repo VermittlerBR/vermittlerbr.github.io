@@ -90,6 +90,7 @@ function render() {
   const words = norm(el("query").value).trim().split(/\s+/);
   el("docs").replaceChildren();
   let shown = 0;
+  const profiles = new Map();
   for (const d of docs) {
     const signatures = marks.filter((m) => m.client === d.client);
     const terms = norm(JSON.stringify([d, signatures]));
@@ -102,21 +103,32 @@ function render() {
     )
       continue;
     shown++;
-    const row = node("li"),
-      name = node("strong", d.data.nome || d.label);
-    if (d.opened) name.append(node("small", "Aberto por " + d.opened));
-    name.append(
+    let group = profiles.get(d.client);
+    if (!group) {
+      const row = node("li");
+      group = node("div", null, "profile-docs");
+      row.append(node("strong", d.data.nome || d.label), group);
+      profiles.set(d.client, group);
+      el("docs").append(row);
+    }
+    const category =
+      d.data.categoria ||
+      (d.data.tipo === "Consignações"
+        ? "Extrato (SIAPE)"
+        : d.data.tipo
+          ? "Contracheque"
+          : "Documento");
+    const info = node("div", null, "document-choice");
+    info.append(
+      button(category, () => openCard(d)),
       node(
         "small",
-        [d.issued, d.data.tipo, d.data.situação].filter(Boolean).join(" · "),
+        [d.data.folha || d.issued, d.opened && "Aberto por " + d.opened]
+          .filter(Boolean)
+          .join(" · "),
       ),
     );
-    row.append(
-      name,
-      node("span", d.data.margem != null ? "R$ " + d.data.margem : "—"),
-      button("Consultar", () => openCard(d)),
-    );
-    el("docs").append(row);
+    group.append(info);
   }
   if (!shown)
     el("docs").append(
@@ -165,7 +177,22 @@ async function openCard(d) {
     );
   else {
     if (data.nota) card.append(node("p", data.nota));
-    if (data.campo)
+    if (data.tipo === "Contracheque SIAPE") {
+      const metrics = node("div", null, "metrics");
+      for (const key of ["Líquido", "Bruto", "Descontos"]) {
+        const metric = node("div", key);
+        metric.append(
+          node(
+            "strong",
+            data.valores?.[key] != null
+              ? "R$ " + data.valores[key]
+              : "Não informado",
+          ),
+        );
+        metrics.append(metric);
+      }
+      card.append(metrics);
+    } else if (data.campo)
       card.append(
         node(
           "h3",
@@ -174,7 +201,13 @@ async function openCard(d) {
             (data.margem == null ? "Não informada" : "R$ " + data.margem),
         ),
       );
-    fields(card, "Margens e valores", data.valores);
+    fields(
+      card,
+      data.categoria === "Contracheque"
+        ? "Valores do contracheque"
+        : "Margens e valores",
+      data.valores,
+    );
     const contracts = node("details");
     contracts.append(
       node(
@@ -189,7 +222,7 @@ async function openCard(d) {
         item.Contrato ? "Contrato " + item.Contrato : "Rubrica",
         item,
       );
-    await simulation(card, path, data);
+    if (data.tipo !== "Contracheque SIAPE") await simulation(card, path, data);
   }
   const assigned = marks.filter((m) => m.client === d.client);
   card.append(
