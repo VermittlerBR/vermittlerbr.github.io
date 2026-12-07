@@ -124,3 +124,10 @@ body:has(#entry:not([hidden])){background:radial-gradient(ellipse at 15% 10%,#F6
 #links h2,#links p{margin:0}
 #result{display:grid;gap:10px;padding:14px;background:var(--wash);border-radius:9px}
 .profile-docs{display:flex;gap:10px;flex-wrap:wrap}.document-choice{padding:8px 12px;background:var(--wash);border-radius:8px}.document-choice button{padding:5px 10px}
+
+.portfolio-filters { display: flex; align-items:end; flex-wrap:wrap; gap:12px; }
+.portfolio-filters label { flex:1 1 180px; }
+.portfolio-filters button { min-height:44px; }
+#clearSearch:disabled { cursor:default; }
+#matches { margin:14px 0 0; color:var(--muted); font-size:.9rem; }
+#docs .client-name { flex:1 1 240px; min-width:0; overflow-wrap:anywhere; }

@@ -11,6 +11,7 @@ function leave(message = "") {
   el("desk").hidden = el("exit").hidden = true;
   el("entry").hidden = false;
   docs = [];
+  el("query").value = el("category").value = el("assignment").value = "";
   marks = [];
   team = [];
   profile = null;
@@ -86,14 +87,37 @@ const money = (x) =>
   x == null
     ? "—"
     : x.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+function categoryOf(data) {
+  return (
+    data.categoria ||
+    (data.tipo === "Consignações"
+      ? "Extrato (SIAPE)"
+      : data.tipo
+        ? "Contracheque"
+        : "Documento")
+  );
+}
 function render() {
   const words = norm(el("query").value).trim().split(/\s+/);
+  const categoryFilter = el("category").value,
+    missingRole = el("assignment").value;
   el("docs").replaceChildren();
   let shown = 0;
-  const profiles = new Map();
+  const profiles = new Map(),
+    byClient = new Map();
+  for (const mark of marks) {
+    if (!byClient.has(mark.client)) byClient.set(mark.client, []);
+    byClient.get(mark.client).push(mark);
+  }
   for (const d of docs) {
-    const signatures = marks.filter((m) => m.client === d.client);
-    const terms = norm(JSON.stringify([d, signatures]));
+    const signatures = byClient.get(d.client) || [];
+    const category = categoryOf(d.data);
+    if (
+      (categoryFilter && category !== categoryFilter) ||
+      (missingRole && signatures.some((m) => m.role === missingRole))
+    )
+      continue;
+    const terms = norm(JSON.stringify([d, category, signatures]));
     if (
       !words.every(
         (w) =>
@@ -105,19 +129,28 @@ function render() {
     shown++;
     let group = profiles.get(d.client);
     if (!group) {
-      const row = node("li");
+      const row = node("li"),
+        identity = node("div", null, "client-name");
+      identity.append(node("strong", d.data.nome || d.label));
+      for (const [role, label, empty] of [
+        ["vendedor", "Atendente", "Sem atendente"],
+        ["digitador", "Operacional", "Sem operacional"],
+      ]) {
+        const names = signatures
+          .filter((m) => m.role === role)
+          .map((m) => m.name);
+        identity.append(
+          node(
+            "small",
+            names.length ? label + " · " + names.join(", ") : empty,
+          ),
+        );
+      }
       group = node("div", null, "profile-docs");
-      row.append(node("strong", d.data.nome || d.label), group);
+      row.append(identity, group);
       profiles.set(d.client, group);
       el("docs").append(row);
     }
-    const category =
-      d.data.categoria ||
-      (d.data.tipo === "Consignações"
-        ? "Extrato (SIAPE)"
-        : d.data.tipo
-          ? "Contracheque"
-          : "Documento");
     const info = node("div", null, "document-choice");
     info.append(
       button(category, () => openCard(d)),
@@ -136,13 +169,23 @@ function render() {
         "li",
         docs.length
           ? "Nenhum resultado para esta busca."
-          : "Abra um extrato no leitor conectado para iniciar sua carteira.",
+          : "Abra um extrato ou contracheque no leitor conectado para iniciar sua carteira.",
       ),
     );
+  el("clearSearch").disabled = !(
+    el("query").value ||
+    categoryFilter ||
+    missingRole
+  );
+  el("matches").textContent =
+    profiles.size +
+    (profiles.size === 1 ? " cliente" : " clientes") +
+    " · " +
+    shown +
+    (shown === 1 ? " documento encontrado" : " documentos encontrados");
   el("metrics").replaceChildren(
     node("span", new Set(docs.map((d) => d.client)).size + " clientes"),
     node("span", docs.length + " documentos"),
-    node("span", shown + " na busca"),
   );
   if (profile?.storage) {
     const { used, quotaBytes } = profile.storage;
@@ -433,6 +476,16 @@ async function refresh() {
     ...d,
     data: JSON.parse(sheet || "{}"),
   }));
+  const categorySelect = el("category"),
+    previous = categorySelect.value;
+  const categories = [...new Set(docs.map((d) => categoryOf(d.data)))].sort(
+    (a, b) => a.localeCompare(b, "pt-BR"),
+  );
+  categorySelect.replaceChildren(
+    new Option("Todos os documentos", ""),
+    ...categories.map((c) => new Option(c, c)),
+  );
+  if (categories.includes(previous)) categorySelect.value = previous;
   marks = assigned;
   el("profile").textContent = me.name + " · " + me.role;
   el("avatar").hidden = !me.photo;
@@ -513,6 +566,12 @@ el("profileForm").onsubmit = async (e) => {
   }
 };
 el("query").oninput = render;
+el("category").onchange = el("assignment").onchange = render;
+el("clearSearch").onclick = () => {
+  el("query").value = el("category").value = el("assignment").value = "";
+  render();
+  el("query").focus();
+};
 el("reload").onclick = () => refresh().catch(report);
 el("exit").onclick = async () => {
   try {

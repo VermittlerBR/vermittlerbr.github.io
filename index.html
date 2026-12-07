@@ -19,7 +19,7 @@
         <form id="login">
           <label
             >E-mail<input
-              name="login"
+              name="login" type="email"
               autocomplete="username"
               required /></label
           ><label
@@ -53,6 +53,14 @@
             type="search"
             placeholder="Cliente, CPF, matrícula, banco, contrato ou responsável"
         /></label>
+        <div class="portfolio-filters">
+          <label>Tipo de documento<select id="category"><option value="">Todos os documentos</option></select></label>
+          <label>Atendimento<select id="assignment">
+            <option value="">Todos os clientes</option><option value="vendedor">Sem atendente</option>
+            <option value="digitador">Sem operacional</option></select></label>
+          <button type="button" class="secondary" id="clearSearch">Limpar filtros</button>
+        </div>
+        <p id="matches" role="status"></p>
         <ul id="docs"></ul>
         <article id="card" hidden></article>
         <details>

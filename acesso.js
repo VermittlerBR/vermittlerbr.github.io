@@ -114,11 +114,18 @@ if (el("owner")) {
     statusText("Conta criada. Volte ao login para entrar.");
   });
 }
+function showReset() {
+  el("resetStep").open = true;
+  el("reset").elements.code.focus();
+}
+if (el("reset") && location.hash === "#codigo") showReset();
 form("forgot", async (data) => {
   await post("forgot", data);
-  statusText("Se houver uma conta, você receberá o código por e-mail.");
+  showReset();
+  statusText("Se houver uma conta, você receberá um código válido por 15 minutos. Cole o código inteiro para continuar.");
 });
 form("reset", async (data) => {
-  await post("reset", data);
+  await post("reset", {...data, code: data.code.trim()});
+  el("resetStep").open = false;
   statusText("Senha atualizada. Volte ao login para entrar.");
 });

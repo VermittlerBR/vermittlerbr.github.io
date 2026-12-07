@@ -27,6 +27,13 @@ function node(tag, value, className) {
 const online = (u) => u.session && u.seen >= report.onlineSince;
 function drawOverview() {
   companyNames = new Map(report.companies.map((c) => [c.id, c]));
+  const companyFilter = el("companyFilter"),
+    selected = companyFilter.value;
+  companyFilter.replaceChildren(
+    new Option("Todas as empresas", ""),
+    ...report.companies.map((c) => new Option(c.name + " · " + c.login, c.id)),
+  );
+  if (companyNames.has(selected)) companyFilter.value = selected;
   const documents = report.companies.reduce((sum, c) => sum + c.documents, 0);
   const metrics = [
     ["Empresas", report.companies.length],
@@ -63,6 +70,19 @@ function drawOverview() {
         card.append(
           node("small", c.unmeasured + " PDF(s) com tamanho a conferir"),
         );
+      const team = node("button", "Ver equipe", "secondary");
+      team.setAttribute(
+        "aria-label",
+        "Ver equipe de " + c.name + " (" + c.login + ")",
+      );
+      team.onclick = () => {
+        companyFilter.value = c.id;
+        el("search").value = el("filter").value = "";
+        drawAccounts();
+        companyFilter.focus();
+        companyFilter.scrollIntoView({ block: "center" });
+      };
+      card.append(team);
       return card;
     }),
   );
@@ -82,6 +102,8 @@ function drawAccounts() {
   const needle = searchText(el("search").value.trim()),
     filter = el("filter").value;
   const rows = report.users.filter((u) => {
+    if (el("companyFilter").value && el("companyFilter").value !== u.tenant)
+      return false;
     const owner = companyNames.get(u.tenant);
     return (
       searchText(
@@ -228,6 +250,7 @@ window.addEventListener("admin-session", () => {
   for (const id of ["totals", "accounts", "companies"])
     el(id).replaceChildren();
   el("search").value = el("filter").value = "";
+  el("companyFilter").replaceChildren(new Option("Todas as empresas", ""));
   el("updated").textContent = "Carregando indicadores…";
   if (adminToken) refresh();
 });
@@ -236,3 +259,5 @@ el("refresh").onclick = () => {
   refresh();
 };
 el("search").oninput = el("filter").onchange = drawAccounts;
+
+el("companyFilter").onchange = drawAccounts;

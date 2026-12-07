@@ -17,19 +17,19 @@
           <label
             >E-mail cadastrado<input
               name="login"
-              type="email"
+              type="email" autocomplete="email"
               required /></label
           ><button>Enviar código por e-mail</button>
         </form>
-        <details>
+        <details id="resetStep">
           <summary>Já tenho um código</summary>
           <form id="reset">
-            <label>Código recebido<input name="code" required /></label
+            <label>Código recebido<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required /></label
             ><label
-              >Nova senha<input
+              >Nova senha (mínimo de 12 caracteres)<input
                 name="password"
                 type="password"
-                minlength="12"
+                minlength="12" maxlength="256" autocomplete="new-password"
                 required /></label
             ><button>Redefinir senha</button>
           </form>

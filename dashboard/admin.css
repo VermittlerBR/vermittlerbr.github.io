@@ -67,7 +67,7 @@
 }
 .filters {
   display: grid;
-  grid-template-columns: minmax(160px, 2fr) minmax(150px, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(175px,100%), 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -152,3 +152,5 @@
     color: var(--muted);
   }
 }
+
+.company button { margin-top:12px; }
