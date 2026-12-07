@@ -144,6 +144,22 @@ function render() {
     node("span", docs.length + " documentos"),
     node("span", shown + " na busca"),
   );
+  if (profile?.storage) {
+    const { used, quotaBytes } = profile.storage;
+    const format = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+    const amount =
+      used < 1000
+        ? used + " B"
+        : used < 1e6
+          ? format.format(used / 1000) + " kB"
+          : format.format(used / 1e6) + " MB";
+    el("metrics").append(
+      node(
+        "span",
+        amount + " de " + format.format(quotaBytes / 1e9) + " GB da empresa",
+      ),
+    );
+  }
 }
 function fields(parent, title, values) {
   const box = node("section", null, "sheet");

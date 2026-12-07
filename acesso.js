@@ -5,7 +5,7 @@ const statusText = (message) => {
 let adminToken;
 async function post(path, data) {
   const response = await fetch(window.API_ORIGIN + "/api/" + path, {
-    method: "POST",
+    method: data === undefined ? "GET" : "POST",
     headers: {
       "Content-Type": "application/json",
       ...(adminToken ? { Authorization: "Bearer " + adminToken } : {}),
@@ -38,25 +38,34 @@ function form(id, handle) {
 }
 function adminView(token) {
   adminToken = token;
-  el("secondFactor").hidden=true;
+  el("secondFactor").hidden = true;
   el("admin").hidden = !!token;
   el("links").hidden = !token;
+  el("logout").hidden = !token;
+  el("entry").classList.toggle("signed-in", !!token);
+  window.dispatchEvent(new Event("admin-session"));
   el("result").hidden = true;
   el("url").value = "";
 }
 if (el("admin")) {
   let challenge;
-  el("restart").onclick=()=>{challenge=null;adminView(null);statusText("");};
+  el("restart").onclick = () => {
+    challenge = null;
+    adminView(null);
+    statusText("");
+  };
   form("admin", async (data) => {
-    challenge=(await post("admin/login",data)).challenge;
-    el("admin").hidden=true;
-    el("secondFactor").hidden=false;
+    challenge = (await post("admin/login", data)).challenge;
+    el("admin").hidden = true;
+    el("secondFactor").hidden = false;
     el("secondFactor").elements.code.focus();
     statusText("Enviamos um código válido por cinco minutos.");
   });
-  form("secondFactor",async data=>{
-    adminView((await post("admin/verify",{challenge,code:data.code})).token);
-    challenge=null;
+  form("secondFactor", async (data) => {
+    adminView(
+      (await post("admin/verify", { challenge, code: data.code })).token,
+    );
+    challenge = null;
     statusText("");
   });
   el("issue").onclick = async (event) => {
@@ -85,6 +94,7 @@ if (el("admin")) {
       await post("admin/logout", {});
     } finally {
       adminView(null);
+      statusText("");
     }
   };
 }

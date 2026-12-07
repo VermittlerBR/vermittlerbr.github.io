@@ -2,13 +2,20 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" href="/rubi.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <title>Administração · Consignações</title>
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/dashboard/admin.css" />
   </head>
   <body>
-    <header><span class="logo">C</span> Consignações</header>
+    <header>
+      <img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span
+      ><span class="sep">/</span> Administração<button hidden id="logout">
+        Sair
+      </button>
+    </header>
     <main>
       <section id="entry">
         <h1>Administração</h1>
@@ -26,17 +33,68 @@
               required /></label
           ><button>Entrar</button>
         </form>
-        <form id="secondFactor" hidden><label>Código recebido por e-mail<input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
-          <button>Confirmar acesso</button><button type="button" id="restart" class="secondary">Recomeçar login</button></form>
+        <form id="secondFactor" hidden>
+          <label
+            >Código recebido por e-mail<input
+              name="code"
+              inputmode="numeric"
+              pattern="[0-9]{8}"
+              maxlength="8"
+              autocomplete="one-time-code"
+              required
+          /></label>
+          <button>Confirmar acesso</button
+          ><button type="button" id="restart" class="secondary">
+            Recomeçar login
+          </button>
+        </form>
         <section id="links" hidden>
-          <h2>Convites para donos</h2>
-          <p>Cada link permite um cadastro e vale por 24 horas.</p>
-          <button id="issue">Gerar link de cadastro</button>
-          <div id="result" hidden>
-            <label>Link de cadastro<input id="url" readonly /></label
-            ><button id="copy" class="secondary">Copiar link</button>
+          <div class="title">
+            <div>
+              <h1>Visão geral</h1>
+              <small id="updated">Carregando indicadores…</small>
+            </div>
+            <button id="refresh" class="secondary">Atualizar painel</button>
           </div>
-          <button id="logout" class="secondary">Sair</button>
+          <div id="totals" class="metrics"></div>
+          <section class="panel">
+            <h2>Empresas e armazenamento</h2>
+            <p>Os PDFs de toda a equipe compartilham a cota da empresa.</p>
+            <div id="companies"></div>
+          </section>
+          <section class="panel">
+            <h2>Usuários e atividade</h2>
+            <p>
+              A atividade reúne aberturas, assinaturas e conclusões dos últimos
+              30 dias.
+            </p>
+            <div class="filters">
+              <label
+                >Pesquisar usuário<input
+                  type="search"
+                  id="search"
+                  placeholder="Nome, e-mail ou empresa"
+              /></label>
+              <label
+                >Acesso<select id="filter">
+                  <option value="">Todos os usuários</option>
+                  <option value="session">Com sessão iniciada</option>
+                  <option value="online">Online agora</option>
+                  <option value="disabled">Desativados</option>
+                </select></label
+              >
+            </div>
+            <div id="accounts"></div>
+          </section>
+          <details class="panel">
+            <summary>Convidar dono de empresa</summary>
+            <p>Cada link permite um cadastro e vale por 24 horas.</p>
+            <button id="issue">Gerar link de cadastro</button>
+            <div id="result" hidden>
+              <label>Link de cadastro<input id="url" readonly /></label>
+              <button id="copy" class="secondary">Copiar link</button>
+            </div>
+          </details>
         </section>
         <p id="status" role="status"></p>
         <nav class="access-nav"><a href="/">Voltar ao login</a></nav>
@@ -44,5 +102,6 @@
     </main>
     <script src="/config.js"></script>
     <script src="/acesso.js"></script>
+    <script src="/dashboard/admin.js"></script>
   </body>
 </html>

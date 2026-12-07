@@ -1,0 +1,154 @@
+#entry.signed-in {
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin-top: 0;
+}
+.signed-in > h1,
+.signed-in > nav {
+  display: none;
+}
+#links {
+  gap: 22px;
+}
+#links .title,
+#links h1 {
+  margin: 0;
+}
+#updated {
+  margin-top: 8px;
+}
+#totals > div,
+.panel,
+.company {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#totals > div {
+  padding: 18px 20px;
+  border-top: 3px solid var(--accent);
+}
+#totals strong {
+  line-height: 1.2;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  margin-top: 8px;
+}
+.panel {
+  padding: clamp(16px, 3vw, 30px);
+}
+#links .panel > p {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 6px 0 18px;
+}
+#companies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+  gap: 12px;
+}
+.company {
+  background: var(--wash);
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+.company h3 {
+  margin: 0;
+}
+.company progress {
+  width: 100%;
+  height: 9px;
+  display: block;
+  accent-color: var(--ruby);
+  margin: 12px 0 6px;
+}
+.filters {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(150px, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#accounts {
+  overflow-x: auto;
+}
+#accounts td {
+  vertical-align: middle;
+}
+#accounts td small {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+#accounts button {
+  white-space: nowrap;
+}
+.state {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 15px;
+  font-size: 0.8rem;
+  background: #eee8eb;
+  color: #49353e;
+}
+.state.online {
+  background: #dbeee4;
+  color: #194b34;
+}
+.state.off {
+  background: #fbe0e8;
+  color: var(--ruby);
+}
+#links details {
+  margin: 0;
+}
+#links summary {
+  width: fit-content;
+}
+#result {
+  margin-top: 12px;
+}
+@media (max-width: 650px) {
+  #totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #totals > div {
+    padding: 12px;
+  }
+  .filters {
+    grid-template-columns: 1fr;
+  }
+  #accounts table,
+  #accounts tbody {
+    display: block;
+  }
+  #accounts thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #accounts tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  #accounts td {
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+  #accounts td:first-child {
+    grid-column: 1/-1;
+  }
+  #accounts td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}
