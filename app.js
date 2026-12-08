@@ -3,9 +3,9 @@ const key = "consignacoes.session";
 let session,
   profile,
   docs = [],
-  marks = [],
-  team = [];
+  marks = [];
 function leave(message = "") {
+  window.dispatchEvent(new Event("workspace-logout"));
   session = null;
   localStorage.removeItem(key);
   el("desk").hidden = el("exit").hidden = true;
@@ -13,9 +13,9 @@ function leave(message = "") {
   docs = [];
   el("query").value = el("category").value = el("assignment").value = "";
   marks = [];
-  team = [];
   profile = null;
-  for (const id of ["card", "docs", "teamReport"]) el(id).replaceChildren();
+  for (const id of ["card", "docs", "activityReport", "employees"])
+    el(id).replaceChildren();
   el("status").textContent = message;
   if (message) window.alert("✕  " + message);
 }
@@ -47,11 +47,16 @@ function form(id, handler) {
   el(id).onsubmit = async (event) => {
     event.preventDefault();
     el("status").textContent = "";
+    const submit = event.submitter || el(id).querySelector("button");
+    if (submit.disabled) return;
+    submit.disabled = true;
     try {
       await handler(Object.fromEntries(new FormData(el(id))));
       el(id).reset();
     } catch (e) {
       report(e);
+    } finally {
+      submit.disabled = false;
     }
   };
 }
@@ -292,7 +297,7 @@ async function openCard(d) {
         "Sem responsável",
     ),
   );
-  if (session.role !== "dono") {
+  if (session.role !== "dono" && profile.permissions?.manage !== false) {
     card.append(
       button("Assinar atendimento", async () => {
         await api(path + "sign", {});
@@ -304,7 +309,7 @@ async function openCard(d) {
         stage.textContent = "Atendimento concluído.";
       }),
     );
-  } else {
+  } else if (session.role === "dono") {
     const history = await api(path + "history");
     const list = node("details");
     list.append(node("summary", "Histórico do documento"));
@@ -469,6 +474,7 @@ async function refresh() {
     api("docs"),
     api("marks"),
     api("me"),
+    api("site/ping"),
   ]);
   profile = me;
   session.role = me.role;
@@ -495,33 +501,9 @@ async function refresh() {
   el("team").hidden = me.role !== "dono";
   el("desk").hidden = el("exit").hidden = false;
   el("entry").hidden = true;
-  el("teamReport").replaceChildren();
-  if (me.role === "dono") {
-    team = await api("team");
-    const block = node("details");
-    block.append(node("summary", "Atividade da equipe"));
-    for (const email of new Set(team.map((t) => t.login))) {
-      const rows = team.filter((t) => t.login === email);
-      block.append(
-        node("h3", rows[0].name + " · " + rows[0].role),
-        node(
-          "p",
-          rows.filter((r) => r.client && !r.finished).length +
-            " em atendimento · " +
-            rows.filter((r) => r.finished).length +
-            " concluídos",
-        ),
-      );
-      for (const r of rows.filter((t) => t.label))
-        block.append(
-          node(
-            "p",
-            r.label + (r.finished ? " · Concluído" : " · Em atendimento"),
-          ),
-        );
-    }
-    el("teamReport").append(block);
-  }
+  el("employeeTab").hidden = me.role !== "dono";
+  el("tenantName").textContent = me.company?.name || me.name;
+  await updateWorkspace(me);
   render();
 }
 async function connect(data) {
@@ -592,5 +574,5 @@ async function start() {
 }
 start().catch(report);
 setInterval(() => {
-  if (session) api("ping").catch(report);
+  if (session) api("site/ping").catch(report);
 }, 5000);

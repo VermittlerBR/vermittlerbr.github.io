@@ -52,14 +52,30 @@ function drawOverview() {
     ...report.companies.map((c) => {
       const card = node("article", undefined, "company");
       const progress = node("progress");
-      progress.max = report.quotaBytes;
+      progress.max = c.quota;
       progress.value = c.bytes + c.reserved;
       progress.setAttribute("aria-label", "Armazenamento de " + c.name);
       card.append(
         node("h3", c.name),
-        node("small", c.login),
+        node("small", "Dono · " + c.owner + " · " + c.login),
+        node(
+          "small",
+          report.users.filter(
+            (u) =>
+              u.tenant === c.id &&
+              u.session &&
+              u.siteSeen >= report.onlineSince,
+          ).length +
+            " online no site · " +
+            c.openedDocuments +
+            " documentos abertos em 30 dias",
+        ),
         progress,
-        node("strong", size(c.bytes) + " de " + size(report.quotaBytes)),
+        node("strong", size(c.bytes) + " de " + size(c.quota)),
+        node(
+          "small",
+          size(Math.max(0, c.quota - c.bytes - c.reserved)) + " livres",
+        ),
         node("small", number.format(c.documents) + " PDFs armazenados"),
       );
       if (c.reserved)
@@ -90,6 +106,7 @@ function drawOverview() {
     el("companies").append(node("p", "Nenhuma empresa cadastrada."));
   el("updated").textContent = "Atualizado em " + date.format(report.at);
   drawAccounts();
+  companyPanels();
 }
 function searchText(value) {
   return value
@@ -247,11 +264,18 @@ window.addEventListener("admin-session", () => {
   ++latest;
   report = null;
   companyNames.clear();
-  for (const id of ["totals", "accounts", "companies"])
+  for (const id of [
+    "totals",
+    "accounts",
+    "companies",
+    "subscriptions",
+    "limits",
+  ])
     el(id).replaceChildren();
   el("search").value = el("filter").value = "";
   el("companyFilter").replaceChildren(new Option("Todas as empresas", ""));
   el("updated").textContent = "Carregando indicadores…";
+  showAdmin("adminCustomers");
   if (adminToken) refresh();
 });
 el("refresh").onclick = () => {
@@ -261,3 +285,120 @@ el("refresh").onclick = () => {
 el("search").oninput = el("filter").onchange = drawAccounts;
 
 el("companyFilter").onchange = drawAccounts;
+
+const showAdmin = sectionMenu("adminNav");
+function settingsInput(label, type, value) {
+  const field = node("label", label),
+    input = node("input");
+  input.type = type;
+  input.value = value ?? "";
+  field.append(input);
+  return { field, input };
+}
+function companyAction(label, action) {
+  const button = node("button", label);
+  button.type = "button";
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      statusText(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  };
+  return button;
+}
+function companyPanels() {
+  el("subscriptions").replaceChildren();
+  el("limits").replaceChildren();
+  if (!report.companies.length) {
+    for (const id of ["subscriptions", "limits"])
+      el(id).append(node("p", "Nenhuma empresa cadastrada."));
+  }
+  for (const c of report.companies) {
+    const save = async (operation, fields = {}) => {
+      await post("admin/company", {
+        tenant: c.id,
+        operation,
+        previous: c.until_ms,
+        ...fields,
+      });
+      await refresh();
+      statusText("Empresa atualizada.");
+    };
+    const sub = node("article", undefined, "manage-card"),
+      paid = settingsInput(
+        "Data do último pagamento efetivado",
+        "date",
+        c.paid,
+      );
+    sub.append(
+      node("h3", c.name),
+      node("small", c.owner + " · " + c.login),
+      node(
+        "p",
+        (c.until_ms > report.at
+          ? "Acesso ativo até " + date.format(c.until_ms)
+          : "Acesso sem vigência") +
+          " · Último pagamento: " +
+          (c.paid?.split("-").reverse().join("/") || "não registrado"),
+      ),
+      paid.field,
+      companyAction("Conceder mais um mês", async () => {
+        if (!paid.input.value) throw Error("Informe a data do pagamento.");
+        if (confirm("Acrescentar um mês de acesso a " + c.name + "?"))
+          await save("month", { paid: paid.input.value });
+      }),
+      companyAction("Revogar acesso", async () => {
+        if (
+          confirm("Encerrar as sessões e revogar o acesso de " + c.name + "?")
+        )
+          await save("revoke");
+      }),
+    );
+    el("subscriptions").append(sub);
+    const limit = node("article", undefined, "manage-card"),
+      companyName = settingsInput("Nome da empresa", "text", c.name),
+      storage = settingsInput(
+        "Armazenamento total (GB)",
+        "number",
+        c.quota / 1e9,
+      ),
+      seats = settingsInput(
+        "Limite de funcionários",
+        "number",
+        c.seats === -1 ? "" : c.seats,
+      ),
+      unlimited = settingsInput("Sem limite de funcionários", "checkbox", "");
+    unlimited.input.checked = c.seats === -1;
+    seats.input.disabled = unlimited.input.checked;
+    unlimited.input.onchange = () =>
+      (seats.input.disabled = unlimited.input.checked);
+    seats.input.min = 0;
+    storage.input.min = "0.001";
+    storage.input.step = "0.001";
+    limit.append(
+      node("h3", c.name),
+      node("small", "Dono · " + c.owner + " · " + c.login),
+      companyName.field,
+      storage.field,
+      seats.field,
+      unlimited.field,
+      companyAction("Salvar limites", async () => {
+        if (
+          !storage.input.value ||
+          (!unlimited.input.checked && !seats.input.value)
+        )
+          throw Error("Preencha os limites.");
+        await save("limits", {
+          companyName: companyName.input.value,
+          quota: Math.round(storage.input.valueAsNumber * 1e9),
+          seats: unlimited.input.checked ? -1 : seats.input.valueAsNumber,
+        });
+      }),
+    );
+    el("limits").append(limit);
+  }
+}

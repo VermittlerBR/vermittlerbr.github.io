@@ -100,15 +100,70 @@ if (el("admin")) {
 }
 if (el("owner")) {
   const invite = location.hash.slice(1);
+  let kind;
+  async function prepareLogo(file) {
+    if (!file?.size) return null;
+    if (
+      file.size > 8e6 ||
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+    )
+      throw Error("Escolha uma logo PNG, JPEG ou WebP de até 8 MB.");
+    const image = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement("canvas"),
+        scale = Math.min(1, 320 / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    } finally {
+      image.close();
+    }
+  }
+  el("owner").elements.logo.onchange = async (event) => {
+    const preview = el("logoPreview");
+    preview.hidden = true;
+    try {
+      const src = await prepareLogo(event.target.files[0]);
+      if (src) {
+        preview.src = src;
+        preview.hidden = false;
+      }
+      statusText("");
+    } catch (error) {
+      statusText(error.message);
+    }
+  };
   if (invite)
     post("invite/check", { invite })
-      .then(() => {
+      .then((info) => {
+        kind = info.kind;
+        const employee = kind === "employee";
+        el("companyFields").disabled = el("companyFields").hidden = employee;
+        el("registerTitle").textContent = employee
+          ? "Entrar para a equipe"
+          : "Cadastrar empresa";
+        el("accountName").textContent = employee
+          ? "Seu nome"
+          : "Nome do dono da empresa";
+        el("inviteContext").textContent = employee
+          ? info.company +
+            " · " +
+            (info.role === "vendedor" ? "Atendente" : "Operacional")
+          : "";
         el("owner").hidden = false;
       })
       .catch((e) => statusText(e.message));
   else statusText("Abra o link de convite enviado pelo administrador.");
   form("owner", async (data) => {
-    await post("owner", { ...data, invite });
+    await post("owner", {
+      ...data,
+      logo: kind === "owner" ? await prepareLogo(data.logo) : null,
+      invite,
+    });
     el("owner").hidden = true;
     history.replaceState(null, "", location.pathname);
     statusText("Conta criada. Volte ao login para entrar.");
@@ -122,10 +177,12 @@ if (el("reset") && location.hash === "#codigo") showReset();
 form("forgot", async (data) => {
   await post("forgot", data);
   showReset();
-  statusText("Se houver uma conta, você receberá um código válido por 15 minutos. Cole o código inteiro para continuar.");
+  statusText(
+    "Se houver uma conta, você receberá um código válido por 15 minutos. Cole o código inteiro para continuar.",
+  );
 });
 form("reset", async (data) => {
-  await post("reset", {...data, code: data.code.trim()});
+  await post("reset", { ...data, code: data.code.trim() });
   el("resetStep").open = false;
   statusText("Senha atualizada. Volte ao login para entrar.");
 });

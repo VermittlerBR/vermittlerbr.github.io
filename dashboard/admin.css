@@ -154,3 +154,10 @@
 }
 
 .company button { margin-top:12px; }
+#subscriptions button,#limits button {margin:12px 8px 0 0;}
+.workspace-content input[type=checkbox] {width:18px;}
+
+.admin-intro img {display:block;margin-bottom:16px;}
+#entry .admin-intro h1 {margin-bottom:12px;font-size:clamp(28px,4vw,36px);}
+.admin-intro p {color:var(--muted);}
+.signed-in .admin-intro {display:none;}

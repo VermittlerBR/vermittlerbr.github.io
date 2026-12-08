@@ -9,13 +9,40 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header><img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span></header>
+    <header>
+      <img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span>
+    </header>
     <main>
       <section id="entry">
-        <h1>Cadastro por convite</h1>
+        <h1 id="registerTitle">Cadastro por convite</h1>
+        <p id="inviteContext"></p>
         <form hidden id="owner">
+          <fieldset id="companyFields">
+            <legend>Empresa</legend>
+            <label
+              >Nome da empresa<input
+                name="companyName"
+                autocomplete="organization"
+                maxlength="80"
+                required
+            /></label>
+            <label
+              >Logo da empresa<input
+                type="file"
+                name="logo"
+                accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <img
+              hidden
+              id="logoPreview"
+              width="80"
+              height="80"
+              alt="Prévia da logo da empresa"
+            />
+          </fieldset>
           <label
-            >Nome de exibição<input name="name" required maxlength="80"
+            ><span id="accountName">Nome do dono da empresa</span
+            ><input name="name" required maxlength="80"
           /></label>
           <div class="pair">
             <label>Sigla<input name="initials" required maxlength="5" /></label

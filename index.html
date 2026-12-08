@@ -14,78 +14,148 @@
       <button hidden id="exit">Sair</button>
     </header>
     <main>
-      <section id="entry">
-        <h1>Acesso à equipe</h1>
-        <form id="login">
-          <label
-            >E-mail<input
-              name="login" type="email"
-              autocomplete="username"
-              required /></label
-          ><label
-            >Senha<input
-              type="password"
-              name="password"
-              autocomplete="current-password"
-              required /></label
-          ><button>Entrar</button>
-        </form>
-        <nav class="access-nav"><a href="/recuperar/">Esqueceu a senha?</a></nav>
+      <section id="entry" class="login-layout">
+        <aside class="login-brand">
+          <img src="/rubi.svg" alt="" /><span>Vermittler</span>
+          <h2>
+            Portabilidade<br />
+            SIAPE
+          </h2>
+          <p>Documentos, simulações e atendimento da sua equipe.</p>
+        </aside>
+        <div class="login-form">
+          <h1>Acesso à equipe</h1>
+          <form id="login">
+            <label
+              >E-mail<input
+                name="login"
+                type="email"
+                autocomplete="username"
+                required /></label
+            ><label
+              >Senha<input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required /></label
+            ><button>Entrar</button>
+          </form>
+          <nav class="access-nav">
+            <a href="/recuperar/">Esqueceu a senha?</a>
+          </nav>
+        </div>
       </section>
       <section id="desk" hidden>
-        <div class="title">
-          <div>
-            <img
-              hidden
-              id="avatar"
-              width="48"
-              height="48"
-              alt="Foto de perfil"
-            /><small id="profile"></small>
-            <h1>Carteira de clientes</h1>
+        <nav id="workspaceNav" class="sidebar" aria-label="Seções da empresa">
+          <div class="nav-brand">
+            <img id="tenantLogo" hidden alt="" /><strong
+              id="tenantName"
+            ></strong>
           </div>
-          <button id="reload">Atualizar</button>
+          <label>Categoria<select id="workflowCategory"></select></label>
+          <button type="button" data-view="documentsView">Documentos</button>
+          <button type="button" data-view="activityView">
+            Atividade e clientes
+          </button>
+          <button
+            type="button"
+            data-view="employeesView"
+            id="employeeTab"
+            hidden
+          >
+            Funcionários
+          </button>
+          <button type="button" data-view="profileView">Meu perfil</button>
+        </nav>
+        <div class="workspace-content">
+          <section id="documentsView">
+            <div class="title">
+              <div>
+                <img
+                  hidden
+                  id="avatar"
+                  width="48"
+                  height="48"
+                  alt="Foto de perfil"
+                /><small id="profile"></small>
+                <h1>Carteira de clientes</h1>
+              </div>
+              <button id="reload">Atualizar</button>
+            </div>
+            <div class="metrics" id="metrics"></div>
+            <label
+              >Pesquisar na carteira<input
+                id="query"
+                type="search"
+                placeholder="Cliente, CPF, matrícula, banco, contrato ou responsável"
+            /></label>
+            <div class="portfolio-filters">
+              <label
+                >Tipo de documento<select id="category">
+                  <option value="">Todos os documentos</option>
+                </select></label
+              >
+              <label
+                >Atendimento<select id="assignment">
+                  <option value="">Todos os clientes</option>
+                  <option value="vendedor">Sem atendente</option>
+                  <option value="digitador">Sem operacional</option>
+                </select></label
+              >
+              <button type="button" class="secondary" id="clearSearch">
+                Limpar filtros
+              </button>
+            </div>
+            <p id="matches" role="status"></p>
+            <ul id="docs"></ul>
+            <article id="card" hidden></article>
+          </section>
+          <section id="profileView" hidden>
+            <h1>Meu perfil</h1>
+            <form id="profileForm">
+              <label>Nome<input name="name" required /></label>
+              <label>E-mail<input name="login" type="email" required /></label
+              ><label
+                >Senha atual para alterar o e-mail<input
+                  name="password"
+                  type="password"
+                  autocomplete="current-password" /></label
+              ><label
+                >Foto de perfil<input
+                  name="photo"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp" /></label
+              ><button>Salvar perfil</button>
+            </form>
+          </section>
+          <section id="activityView" hidden>
+            <h1>Atividade e clientes</h1>
+            <div id="activityReport"></div>
+          </section>
+          <section id="employeesView" hidden>
+            <h1>Funcionários</h1>
+            <form id="employeeInvite">
+              <label
+                >Perfil do convite<select name="role">
+                  <option value="vendedor">Atendente</option>
+                  <option value="digitador">Operacional</option>
+                </select></label
+              ><button>Gerar convite de funcionário</button>
+            </form>
+            <div hidden id="inviteOutput">
+              <label
+                >Link de uso único · válido por 24 horas<input
+                  id="employeeUrl"
+                  readonly /></label
+              ><button class="secondary" id="copyEmployee">Copiar link</button>
+            </div>
+            <div id="employees"></div>
+            <details id="team" hidden>
+              <summary>Criar usuário da equipe</summary>
+              <form id="users"></form>
+            </details>
+          </section>
         </div>
-        <div class="metrics" id="metrics"></div>
-        <label
-          >Pesquisar na carteira<input
-            id="query"
-            type="search"
-            placeholder="Cliente, CPF, matrícula, banco, contrato ou responsável"
-        /></label>
-        <div class="portfolio-filters">
-          <label>Tipo de documento<select id="category"><option value="">Todos os documentos</option></select></label>
-          <label>Atendimento<select id="assignment">
-            <option value="">Todos os clientes</option><option value="vendedor">Sem atendente</option>
-            <option value="digitador">Sem operacional</option></select></label>
-          <button type="button" class="secondary" id="clearSearch">Limpar filtros</button>
-        </div>
-        <p id="matches" role="status"></p>
-        <ul id="docs"></ul>
-        <article id="card" hidden></article>
-        <details>
-          <summary>Meu perfil</summary>
-          <form id="profileForm">
-            <label>Nome<input name="name" required /></label>
-            <label>E-mail<input name="login" type="email" required /></label
-            ><label
-              >Senha atual para alterar o e-mail<input
-                name="password"
-                type="password"
-                autocomplete="current-password" /></label
-            ><label
-              >Foto de perfil<input
-                name="photo"
-                type="file"
-                accept="image/png,image/jpeg,image/webp" /></label
-            ><button>Salvar perfil</button>
-          </form>
-        </details>
-        <div id="teamReport"></div>
-        <details id="team" hidden>
-          <summary>Criar usuário da equipe</summary>
-          <form id="users"></form>
-        </details>
       </section>
       <p id="status" role="status"></p>
     </main>
@@ -112,6 +182,8 @@
           autocomplete="new-password" /></label
     ></template>
     <script src="./config.js"></script>
+    <script src="/portal/sections.js"></script>
     <script src="./app.js"></script>
+    <script src="/portal/workspace.js"></script>
   </body>
 </html>
