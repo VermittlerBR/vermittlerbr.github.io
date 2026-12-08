@@ -36,6 +36,7 @@ function drawOverview() {
   if (companyNames.has(selected)) companyFilter.value = selected;
   const documents = report.companies.reduce((sum, c) => sum + c.documents, 0);
   const metrics = [
+    ["Instalações convidadas",report.guests.installs],["PDFs abertos como convidado",report.guests.opens],["Horas em modo convidado",Math.round(report.guests.seconds/360)/10],
     ["Empresas", report.companies.length],
     ["Usuários", report.users.length],
     ["PDFs armazenados", documents],
