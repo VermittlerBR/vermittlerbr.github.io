@@ -10,6 +10,10 @@ function leave(message = "") {
   localStorage.removeItem(key);
   el("desk").hidden = el("exit").hidden = true;
   el("entry").hidden = false;
+  el("wikiView").hidden = true;
+  el("overviewArea").hidden = false;
+  el("wikiEmpty").hidden = false;
+  el("card").hidden = true;
   docs = [];
   el("query").value = el("category").value = el("assignment").value = "";
   marks = [];
@@ -110,7 +114,6 @@ function drawPortfolioCharts(byClient) {
     root.id = "portfolioCharts";
     el("metrics").insertAdjacentElement("afterend", root);
   }
-  root.replaceChildren();
   const categories = new Map();
   const clients = new Set();
   for (const doc of docs) {
@@ -122,38 +125,22 @@ function drawPortfolioCharts(byClient) {
     (byClient.get(client) || []).some((mark) => mark.role === "vendedor"),
   ).length;
 
-  function chart(title, subtitle, rows, emptyMessage) {
-    const card = node("article", null, "portfolio-chart");
-    card.append(node("h2", title), node("p", subtitle));
-    if (!docs.length) {
-      const empty = node("div", null, "portfolio-chart-empty");
-      empty.append(node("span", "▥", "portfolio-chart-empty-icon"), node("span", emptyMessage));
-      card.append(empty);
-      return card;
-    }
-    const list = node("div", null, "portfolio-chart-list");
-    const max = Math.max(1, ...rows.map((row) => row[1]));
-    for (const [label, value] of rows) {
-      const row = node("div", null, "portfolio-chart-row");
-      const heading = node("div", null, "portfolio-chart-heading");
-      heading.append(node("span", label), node("strong", String(value)));
-      const track = node("div", null, "portfolio-chart-track");
-      track.setAttribute("aria-hidden", "true");
-      const fill = node("span", null, "portfolio-chart-fill");
-      fill.style.width = (value / max * 100) + "%";
-      track.append(fill);
-      row.append(heading, track);
-      list.append(row);
-    }
-    card.append(list);
-    return card;
+  window.renderPortfolioCharts(root, [...categories.entries()].sort((a, b) => b[1] - a[1]), assigned, clients.size, docs.length);
+}
+function renderFilterChips() {
+  for (const [selectId, rootId] of [["category", "categoryFilters"], ["assignment", "assignmentFilters"]]) {
+    const select = el(selectId), root = el(rootId);
+    root.replaceChildren(...[...select.options].map((option) => {
+      const chip = node("button", option.textContent);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", String(select.value === option.value));
+      chip.onclick = () => { select.value = option.value; render(); };
+      return chip;
+    }));
   }
-  root.append(
-    chart("Documentos por tipo", "Distribuição dos documentos da carteira", [...categories.entries()].sort((a, b) => b[1] - a[1]), "Os tipos de documento aparecerão aqui."),
-    chart("Distribuição de atendimento", "Clientes com ou sem atendente na carteira", [["Com atendente", assigned], ["Sem atendente", clients.size - assigned]], "A distribuição aparecerá quando houver clientes."),
-  );
 }
 function render() {
+  renderFilterChips();
   const words = norm(el("query").value).trim().split(/\s+/);
   const categoryFilter = el("category").value,
     missingRole = el("assignment").value;
@@ -288,6 +275,8 @@ async function openCard(d) {
     data = d.data;
   el("card").replaceChildren(card);
   el("card").hidden = false;
+  el("wikiEmpty").hidden = true;
+  el("wikiView").classList.add("has-selection");
   card.replaceChildren(node("h2", data.nome || d.label));
   const stage = node("p", "Aberto por " + profile.name);
   card.append(stage);
@@ -316,15 +305,11 @@ async function openCard(d) {
         metrics.append(metric);
       }
       card.append(metrics);
-    } else if (data.campo)
-      card.append(
-        node(
-          "h3",
-          data.campo +
-            " · " +
-            (data.margem == null ? "Não informada" : "R$ " + data.margem),
-        ),
-      );
+    } else if (data.campo) {
+      const featured = node("section", null, "wiki-margin");
+      featured.append(node("small", "MARGEM DISPONÍVEL"), node("span", data.campo), node("strong", data.margem == null ? "Não informada" : "R$ " + data.margem));
+      card.append(featured);
+    }
     fields(
       card,
       data.categoria === "Contracheque"
@@ -401,7 +386,7 @@ async function openCard(d) {
   });
   pdf.className = "secondary";
   card.append(pdf);
-  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  el("card").scrollTop = 0;
 }
 async function simulation(card, path, data) {
   const box = node("details");
@@ -606,6 +591,15 @@ el("profileForm").onsubmit = async (e) => {
   } catch (e) {
     report(e);
   }
+};
+el("openWiki").onclick = () => {
+  el("overviewArea").hidden = true;
+  el("wikiView").hidden = false;
+  el("query").focus();
+};
+el("backOverview").onclick = () => {
+  el("wikiView").hidden = true;
+  el("overviewArea").hidden = false;
 };
 el("query").oninput = render;
 el("category").onchange = el("assignment").onchange = render;

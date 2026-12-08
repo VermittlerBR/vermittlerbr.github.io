@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "scripts": {"build:charts": "esbuild ui/charts.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --legal-comments=linked --outfile=charts.bundle.js"},
+  "dependencies": {"react": "19.3.1", "react-dom": "19.3.1"},
+  "devDependencies": {"esbuild": "0.28.2"}
+}

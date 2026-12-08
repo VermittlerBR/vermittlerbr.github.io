@@ -25,6 +25,47 @@ function node(tag, value, className) {
   return item;
 }
 const online = (u) => u.session && u.seen >= report.onlineSince;
+// Dados agregados do relatório atual; não representam séries históricas.
+function drawAdminCharts() {
+  let charts = el("adminCharts");
+  if (!charts) {
+    charts = node("div", undefined, "admin-charts");
+    charts.id = "adminCharts";
+    el("totals").insertAdjacentElement("afterend", charts);
+  }
+  function chart(title, description, rows) {
+    const card = node("section", undefined, "admin-chart");
+    const heading = node("div", undefined, "admin-chart-heading");
+    heading.append(node("h2", title), node("p", description));
+    const graph = node("div", undefined, "admin-bars");
+    const max = Math.max(1, ...rows.map((row) => row[1]));
+    for (const [label, value] of rows) {
+      const item = node("div", undefined, "admin-bar-item");
+      const bar = node("span", undefined, "admin-bar");
+      const fill = node("span");
+      fill.style.height = (value / max * 100) + "%";
+      bar.append(fill);
+      item.append(node("strong", number.format(value)), bar, node("small", label));
+      graph.append(item);
+    }
+    card.append(heading, graph);
+    return card;
+  }
+  const enabled = report.users.filter((u) => !u.disabled && !u.companyDisabled);
+  charts.replaceChildren(
+    chart("Acesso dos usuários", "Distribuição atual por estado", [
+      ["Online", report.users.filter((u) => online(u) && !u.disabled && !u.companyDisabled).length],
+      ["Com sessão", enabled.filter((u) => u.session && !online(u)).length],
+      ["Sem sessão", enabled.filter((u) => !u.session).length],
+      ["Desativados", report.users.length - enabled.length],
+    ]),
+    chart("Documentos e atividade", "Totais informados no relatório", [
+      ["Armazenados", report.companies.reduce((sum, c) => sum + c.documents, 0)],
+      ["Abertos · 30 dias", report.companies.reduce((sum, c) => sum + c.openedDocuments, 0)],
+      ["Convidados", report.guests.opens],
+    ]),
+  );
+}
 function drawOverview() {
   companyNames = new Map(report.companies.map((c) => [c.id, c]));
   const companyFilter = el("companyFilter"),
@@ -49,6 +90,7 @@ function drawOverview() {
       return card;
     }),
   );
+  drawAdminCharts();
   el("companies").replaceChildren(
     ...report.companies.map((c) => {
       const card = node("article", undefined, "company");
@@ -403,3 +445,8 @@ function companyPanels() {
     el("limits").append(limit);
   }
 }
+
+// Mantém o controle identificável por leitores de tela.
+el("refresh").textContent = "↻";
+el("refresh").setAttribute("aria-label", "Atualizar painel");
+el("refresh").title = "Atualizar painel";

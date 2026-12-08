@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Consignações · Atendimento</title>
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./wiki.css" />
   </head>
   <body>
     <header>
@@ -78,7 +79,7 @@
         </nav>
         <div class="workspace-content">
           <section id="documentsView">
-            <div class="workspace-topline"><div><span>Atendimento</span><span aria-hidden="true">›</span><strong>Carteira</strong></div><button id="reload" type="button" aria-label="Atualizar carteira" title="Atualizar carteira"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5l3 3"/></svg></button></div>
+            <div id="overviewArea"><div class="workspace-topline"><div><span>Atendimento</span><span aria-hidden="true">›</span><strong>Carteira</strong></div><button id="reload" type="button" aria-label="Atualizar carteira" title="Atualizar carteira"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5l3 3"/></svg></button></div>
             <div class="title">
               <div>
                 <img
@@ -92,7 +93,11 @@
               </div>
             </div>
             <div class="metrics" id="metrics"></div>
-            <div class="portfolio-section-heading"><div><h2>Carteira</h2><p>Encontre e acompanhe os documentos dos seus clientes.</p></div></div>
+            <div class="wiki-launch"><div><h2>Carteira de clientes</h2><p>Consulte os documentos e acompanhe cada atendimento.</p></div><button type="button" id="openWiki">Abrir carteira <span aria-hidden="true">→</span></button></div></div>
+            <div id="wikiView" class="wiki-view" hidden>
+            <aside class="wiki-sidebar" aria-label="Pesquisa de clientes">
+            <button type="button" class="wiki-back" id="backOverview">← Visão geral</button>
+            <div class="wiki-heading"><strong>Clientes</strong><span>CARTEIRA</span></div>
             <div class="portfolio-panel">
             <label
               >Pesquisar na carteira<input
@@ -100,27 +105,19 @@
                 type="search"
                 placeholder="Cliente, CPF, matrícula, banco, contrato ou responsável"
             /></label>
-            <div class="portfolio-filters">
-              <label
-                >Tipo de documento<select id="category">
-                  <option value="">Todos os documentos</option>
-                </select></label
-              >
-              <label
-                >Atendimento<select id="assignment">
-                  <option value="">Todos os clientes</option>
-                  <option value="vendedor">Sem atendente</option>
-                  <option value="digitador">Sem operacional</option>
-                </select></label
-              >
-              <button type="button" class="secondary" id="clearSearch">
-                Limpar filtros
-              </button>
+            <div class="wiki-filters" aria-label="Filtros da carteira">
+              <select id="category" hidden aria-label="Tipo de documento"><option value="">Todos os documentos</option></select>
+              <select id="assignment" hidden aria-label="Atendimento"><option value="">Todos os clientes</option><option value="vendedor">Sem atendente</option><option value="digitador">Sem operacional</option></select>
+              <div id="categoryFilters" class="wiki-chips" aria-label="Filtrar por documento"></div>
+              <div id="assignmentFilters" class="wiki-chips" aria-label="Filtrar por atendimento"></div>
+              <button type="button" class="secondary" id="clearSearch">Limpar filtros</button>
             </div>
             <p id="matches" role="status"></p>
             <ul id="docs"></ul>
             </div>
-            <article id="card" hidden></article>
+            </aside>
+            <div class="wiki-content"><div id="wikiEmpty" class="wiki-empty"><span aria-hidden="true">▤</span><h2>Selecione um cliente</h2><p>Pesquise na barra lateral e escolha um documento para consultar.</p></div><article id="card" hidden></article></div>
+            </div>
           </section>
           <section id="profileView" hidden>
             <h1>Meu perfil</h1>
@@ -195,6 +192,7 @@
     ></template>
     <script src="./config.js"></script>
     <script src="/portal/sections.js"></script>
+    <script src="/charts.bundle.js"></script>
     <script src="./app.js"></script>
     <script src="/portal/workspace.js"></script>
   </body>
