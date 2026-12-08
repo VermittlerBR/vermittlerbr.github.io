@@ -161,3 +161,19 @@
 #entry .admin-intro h1 {margin-bottom:12px;font-size:clamp(28px,4vw,36px);}
 .admin-intro p {color:var(--muted);}
 .signed-in .admin-intro {display:none;}
+
+/* Alinha o painel administrativo ao tema principal. */
+#totals > div { border-top: 1px solid var(--line); }
+#totals strong { color: var(--ink); }
+.company { background: #f8f9fa; }
+.state { background: #f0f2f4; color: #4d555e; }
+.state.off { background: #fdeaea; color: #a91e1e; }
+
+/* Superfícies escuras do painel administrativo. */
+#totals > div { background: #05070b; border: 1px solid var(--line); }
+#totals strong { color: #f4f5f8; }
+.panel, .company { background: #080c12; border-color: var(--line); }
+.company { background: #10151d; }
+.state { color: #d7dce5; background: #252c36; }
+.state.online { color: #a7e1b4; background: #12311c; }
+.state.off { color: #ffabab; background: #3e1519; }

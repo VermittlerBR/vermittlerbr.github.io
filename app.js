@@ -188,9 +188,15 @@ function render() {
     " · " +
     shown +
     (shown === 1 ? " documento encontrado" : " documentos encontrados");
+  const metric = (label, value, detail) => {
+    const card = node("div", null, "metric-card");
+    card.append(node("small", label), node("strong", String(value)));
+    if (detail) card.append(node("small", detail));
+    return card;
+  };
   el("metrics").replaceChildren(
-    node("span", new Set(docs.map((d) => d.client)).size + " clientes"),
-    node("span", docs.length + " documentos"),
+    metric("Clientes", new Set(docs.map((d) => d.client)).size, "Na carteira"),
+    metric("Documentos", docs.length, "Disponíveis para consulta"),
   );
   if (profile?.storage) {
     const { used, quotaBytes } = profile.storage;
@@ -202,10 +208,7 @@ function render() {
           ? format.format(used / 1000) + " kB"
           : format.format(used / 1e6) + " MB";
     el("metrics").append(
-      node(
-        "span",
-        amount + " de " + format.format(quotaBytes / 1e9) + " GB da empresa",
-      ),
+      metric("Armazenamento", amount, "de " + format.format(quotaBytes / 1e9) + " GB da empresa"),
     );
   }
 }
