@@ -396,3 +396,91 @@ dialog::backdrop { background: #000b; }
 @media (min-width: 761px) {
   .sidebar { align-content: start; }
 }
+
+/* Painel da carteira: navegação persistente e ritmo visual do dashboard. */
+body:has(#desk:not([hidden])) { background: #05070b; }
+body:has(#desk:not([hidden])) > header { display: none; }
+body:has(#desk:not([hidden])) main { padding: 0; margin: 0; }
+#desk { margin: 0; grid-template-columns: 240px minmax(0, 1fr); align-items: stretch; }
+#workspaceNav { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; min-height: 0; padding: 16px 12px 12px; background: #0c1118; border-right: 1px solid #272e38; }
+#workspaceNav .nav-brand { flex: none; min-height: 56px; margin: 0 0 20px; padding: 8px 10px; gap: 10px; border-color: #343d4b; }
+.nav-brand-icon { position: relative; display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 9px; background: #151d27; overflow: hidden; }
+.nav-brand-icon img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.nav-brand-icon img:not([hidden]) + .tenant-fallback { display: none; }
+.nav-brand strong { display: block; max-width: 145px; color: #f4f5f8; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.nav-brand small { margin-top: 2px; padding: 0; color: #98a2b3; font-size: 12px; line-height: 1.2; }
+.nav-heading { padding: 0 8px; color: #818d9e; font-size: 10px; font-weight: 700; letter-spacing: .07em; }
+#workspaceNav label { margin: 8px 4px 14px; font-size: 12px; }
+#workspaceNav select { min-height: 38px; }
+#workspaceNav > button { flex: none; width: 100%; min-height: 36px; padding: 8px 12px; color: #afb8c7; font-size: 14px; }
+#workspaceNav > button[aria-current=page] { color: #fff; background: #242b37; }
+#workspaceNav > button[aria-current=page]::before { color: #ff6a70; }
+.nav-bottom { margin: auto -12px -12px; padding: 16px 14px; border-top: 1px solid #272e38; }
+.nav-bottom span { display: block; padding: 0 8px 8px; color: #7d8999; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.nav-bottom button { width: 100%; color: #b6becb; text-align: left; background: transparent; box-shadow: none; }
+.nav-bottom button:hover { color: white; background: #1b222d; }
+.nav-bottom button::before { content: '↪'; display: inline-block; width: 23px; color: #8995a6; }
+#desk > .workspace-content { width: 100%; max-width: 1500px; padding: 16px 24px 64px; }
+.workspace-topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 38px; margin-bottom: 20px; }
+.workspace-topline > div { display: flex; align-items: center; gap: 10px; color: #929eaf; font-size: 14px; }
+.workspace-topline strong { color: #edf0f5; font-weight: 600; }
+#reload { display: grid; place-items: center; width: 38px; min-height: 38px; padding: 9px; }
+#reload svg { width: 19px; height: 19px; }
+#documentsView .title { margin: 0 0 18px; }
+#documentsView .title h1 { margin: 4px 0 0; font-size: 22px; line-height: 1.25; }
+#documentsView .metrics { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; margin-bottom: 22px; }
+#documentsView .metrics > * { min-height: 148px; padding: 18px; background: #080b10; }
+#documentsView .metrics strong { font-size: 32px; margin: 12px 0 4px; }
+#documentsView .metrics small:first-child { color: #e8ebf0; font-size: 14px; }
+.portfolio-section-heading { margin: 26px 0 14px; }
+.portfolio-section-heading h2 { margin: 0; font-size: 18px; }
+.portfolio-section-heading p { margin: 3px 0 0; font-size: 13px; }
+.portfolio-panel { padding: 18px; border: 1px solid #282f3a; border-radius: 8px; background: #080b10; }
+.portfolio-panel #query { margin: 0 0 16px; }
+.portfolio-panel #docs { margin-bottom: 0; }
+.portfolio-panel #docs > li { min-height: 58px; }
+@media (max-width: 760px) {
+  #desk { display: grid; grid-template-columns: 1fr; margin: 0; }
+  #workspaceNav { position: static; display: flex; height: auto; min-height: 0; padding: 12px; flex-direction: row; flex-wrap: wrap; gap: 6px; border-right: 0; border-bottom: 1px solid #272e38; }
+  #workspaceNav .nav-brand { flex: 1 1 100%; margin: 0 0 4px; }
+  #workspaceNav .nav-heading { flex-basis: 100%; }
+  #workspaceNav label { flex: 1 1 100%; margin: 4px 0; }
+  #workspaceNav > button { flex: 1 1 auto; width: auto; }
+  .nav-bottom { flex: 1 1 100%; display: flex; align-items: center; margin: 4px -12px -12px; padding: 6px 12px; }
+  .nav-bottom span { padding: 0 8px; }
+  .nav-bottom button { width: auto; margin-left: auto; }
+  #desk > .workspace-content { padding: 20px 16px 40px; }
+  #documentsView .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #documentsView .metrics > * { min-height: 120px; padding: 14px; }
+  .portfolio-panel { padding: 14px; }
+}
+/* Cartões e gráficos de resumo da carteira. */
+.portfolio-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 28px;
+}
+.portfolio-chart {
+  min-width: 0;
+  min-height: 220px;
+  padding: 20px;
+  border: 1px solid #2a303b;
+  border-radius: 9px;
+  background: #080b10;
+}
+.portfolio-chart h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.portfolio-chart p { margin: 0; color: #98a2b3; font-size: 13px; }
+.portfolio-chart-list { display: grid; gap: 19px; margin-top: 24px; }
+.portfolio-chart-heading { display: flex; justify-content: space-between; gap: 16px; color: #c7ced9; font-size: 13px; }
+.portfolio-chart-heading strong { color: #f4f5f8; font-variant-numeric: tabular-nums; }
+.portfolio-chart-track { height: 7px; margin-top: 8px; overflow: hidden; background: #252a33; border-radius: 8px; }
+.portfolio-chart-fill { display: block; height: 100%; background: linear-gradient(90deg, #a81930, #f06464); border-radius: inherit; }
+.portfolio-chart-empty { min-height: 125px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #9aa4b4; text-align: center; font-size: 13px; }
+.portfolio-chart-empty-icon { color: #b84b55; font-size: 24px; line-height: 1; }
+@media (max-width: 760px) { .portfolio-charts { grid-template-columns: 1fr; } .portfolio-chart { min-height: 190px; } }

@@ -102,6 +102,57 @@ function categoryOf(data) {
         : "Documento")
   );
 }
+// Resumos são calculados a partir da carteira carregada, sem dados de exemplo.
+function drawPortfolioCharts(byClient) {
+  let root = el("portfolioCharts");
+  if (!root) {
+    root = node("div", null, "portfolio-charts");
+    root.id = "portfolioCharts";
+    el("metrics").insertAdjacentElement("afterend", root);
+  }
+  root.replaceChildren();
+  const categories = new Map();
+  const clients = new Set();
+  for (const doc of docs) {
+    const category = categoryOf(doc.data);
+    categories.set(category, (categories.get(category) || 0) + 1);
+    clients.add(doc.client);
+  }
+  const assigned = [...clients].filter((client) =>
+    (byClient.get(client) || []).some((mark) => mark.role === "vendedor"),
+  ).length;
+
+  function chart(title, subtitle, rows, emptyMessage) {
+    const card = node("article", null, "portfolio-chart");
+    card.append(node("h2", title), node("p", subtitle));
+    if (!docs.length) {
+      const empty = node("div", null, "portfolio-chart-empty");
+      empty.append(node("span", "▥", "portfolio-chart-empty-icon"), node("span", emptyMessage));
+      card.append(empty);
+      return card;
+    }
+    const list = node("div", null, "portfolio-chart-list");
+    const max = Math.max(1, ...rows.map((row) => row[1]));
+    for (const [label, value] of rows) {
+      const row = node("div", null, "portfolio-chart-row");
+      const heading = node("div", null, "portfolio-chart-heading");
+      heading.append(node("span", label), node("strong", String(value)));
+      const track = node("div", null, "portfolio-chart-track");
+      track.setAttribute("aria-hidden", "true");
+      const fill = node("span", null, "portfolio-chart-fill");
+      fill.style.width = (value / max * 100) + "%";
+      track.append(fill);
+      row.append(heading, track);
+      list.append(row);
+    }
+    card.append(list);
+    return card;
+  }
+  root.append(
+    chart("Documentos por tipo", "Distribuição dos documentos da carteira", [...categories.entries()].sort((a, b) => b[1] - a[1]), "Os tipos de documento aparecerão aqui."),
+    chart("Distribuição de atendimento", "Clientes com ou sem atendente na carteira", [["Com atendente", assigned], ["Sem atendente", clients.size - assigned]], "A distribuição aparecerá quando houver clientes."),
+  );
+}
 function render() {
   const words = norm(el("query").value).trim().split(/\s+/);
   const categoryFilter = el("category").value,
@@ -194,10 +245,16 @@ function render() {
     if (detail) card.append(node("small", detail));
     return card;
   };
+  const clientIds = new Set(docs.map((d) => d.client));
+  const unassigned = [...clientIds].filter((client) =>
+    !(byClient.get(client) || []).some((mark) => mark.role === "vendedor"),
+  ).length;
   el("metrics").replaceChildren(
-    metric("Clientes", new Set(docs.map((d) => d.client)).size, "Na carteira"),
+    metric("Clientes", clientIds.size, "Na carteira"),
     metric("Documentos", docs.length, "Disponíveis para consulta"),
+    metric("Sem atendente", unassigned, "Clientes aguardando atribuição"),
   );
+  drawPortfolioCharts(byClient);
   if (profile?.storage) {
     const { used, quotaBytes } = profile.storage;
     const format = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
