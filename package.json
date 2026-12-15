@@ -1,6 +1,16 @@
 {
   "private": true,
-  "scripts": {"build:charts": "esbuild ui/charts.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --legal-comments=linked --outfile=charts.bundle.js"},
-  "dependencies": {"react": "19.3.1", "react-dom": "19.3.1"},
-  "devDependencies": {"esbuild": "0.28.2"}
+  "scripts": {
+    "build:charts": "esbuild ui/charts.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --legal-comments=linked --outfile=charts.bundle.js",
+    "postbuild:charts": "node -e \"const fs = require('node:fs'); const files = ['react/LICENSE','react-dom/LICENSE','scheduler/LICENSE','chart.js/LICENSE.md','react-chartjs-2/LICENSE','react-chartjs-2/LICENSE.md','@kurkle/color/LICENSE']; for (const file of files) fs.appendFileSync('charts.bundle.js.LEGAL.txt', '\\n' + file + '\\n' + fs.readFileSync('node_modules/' + file, 'utf8'));\""
+  },
+  "dependencies": {
+    "chart.js": "4.6.3",
+    "react": "19.3.1",
+    "react-chartjs-2": "6.0.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

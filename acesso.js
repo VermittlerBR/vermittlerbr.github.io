@@ -1,6 +1,7 @@
 const el = (id) => document.getElementById(id);
 const statusText = (message) => {
-  el("status").textContent = message;
+  if (typeof panelNotice === "function") panelNotice(message);
+  else el("status").textContent = message;
 };
 let adminToken;
 async function post(path, data) {
@@ -24,7 +25,9 @@ function form(id, handle) {
   if (!f) return;
   f.onsubmit = async (event) => {
     event.preventDefault();
-    const button = f.querySelector("button");
+    const button = event.submitter || f.querySelector("button");
+    if (button.disabled) return;
+    statusText("");
     button.disabled = true;
     try {
       await handle(Object.fromEntries(new FormData(f)));
@@ -37,7 +40,11 @@ function form(id, handle) {
   };
 }
 function adminView(token) {
+  closePanel();
   adminToken = token;
+  el("adminTitle").textContent = "Entrar na administração";
+  el("adminInstruction").textContent =
+    "Use suas credenciais e confirme o código enviado por e-mail.";
   el("secondFactor").hidden = true;
   el("admin").hidden = !!token;
   el("links").hidden = !token;
@@ -51,13 +58,18 @@ if (el("admin")) {
   let challenge;
   el("restart").onclick = () => {
     challenge = null;
+    el("secondFactor").reset();
     adminView(null);
+    el("admin").elements.login.focus();
     statusText("");
   };
   form("admin", async (data) => {
     challenge = (await post("admin/login", data)).challenge;
     el("admin").hidden = true;
     el("secondFactor").hidden = false;
+    el("adminTitle").textContent = "Confirmar acesso";
+    el("adminInstruction").textContent =
+      "Digite o código de oito dígitos enviado ao e-mail do administrador.";
     el("secondFactor").elements.code.focus();
     statusText("Enviamos um código válido por cinco minutos.");
   });
@@ -92,9 +104,11 @@ if (el("admin")) {
   el("logout").onclick = async () => {
     try {
       await post("admin/logout", {});
+      statusText("");
+    } catch (error) {
+      statusText(error.message);
     } finally {
       adminView(null);
-      statusText("");
     }
   };
 }
@@ -153,7 +167,7 @@ if (el("owner")) {
           ? info.company +
             " · " +
             (info.role === "vendedor" ? "Atendente" : "Operacional")
-          : "";
+          : "Preencha os dados da empresa e da conta de acesso.";
         el("owner").hidden = false;
       })
       .catch((e) => statusText(e.message));
@@ -170,9 +184,10 @@ if (el("owner")) {
   });
 }
 function showReset() {
-  el("resetStep").open = true;
+  openPanel("Redefinir senha", el("resetStep"), el("useResetCode"));
   el("reset").elements.code.focus();
 }
+if (el("useResetCode")) el("useResetCode").onclick = showReset;
 if (el("reset") && location.hash === "#codigo") showReset();
 form("forgot", async (data) => {
   await post("forgot", data);
@@ -183,6 +198,6 @@ form("forgot", async (data) => {
 });
 form("reset", async (data) => {
   await post("reset", { ...data, code: data.code.trim() });
-  el("resetStep").open = false;
+  closePanel();
   statusText("Senha atualizada. Volte ao login para entrar.");
 });

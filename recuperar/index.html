@@ -9,36 +9,51 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header><img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span></header>
+    <header>
+      <img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span>
+    </header>
     <main>
       <section id="entry">
+        <div class="form-brand">
+          <img src="/rubi.svg" alt="" /><strong>Vermittler</strong>
+        </div>
         <h1>Recuperar senha</h1>
+        <p>Informe o e-mail da conta para receber o código de recuperação.</p>
         <form id="forgot">
           <label
             >E-mail cadastrado<input
               name="login"
-              type="email" autocomplete="email"
+              type="email"
+              autocomplete="email"
               required /></label
           ><button>Enviar código por e-mail</button>
         </form>
-        <details id="resetStep">
-          <summary>Já tenho um código</summary>
+        <button type="button" class="secondary" id="useResetCode">Já tenho um código</button><div id="resetStep" hidden>
           <form id="reset">
-            <label>Código recebido<input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required /></label
+            <label
+              >Código recebido<input
+                name="code"
+                autocomplete="one-time-code"
+                autocapitalize="none"
+                spellcheck="false"
+                required /></label
             ><label
               >Nova senha (mínimo de 12 caracteres)<input
                 name="password"
                 type="password"
-                minlength="12" maxlength="256" autocomplete="new-password"
+                minlength="12"
+                maxlength="256"
+                autocomplete="new-password"
                 required /></label
             ><button>Redefinir senha</button>
           </form>
-        </details>
+        </div>
         <p id="status" role="status"></p>
         <nav class="access-nav"><a href="/">Voltar ao login</a></nav>
       </section>
     </main>
     <script src="/config.js"></script>
+    <script src="/portal/dialog.js"></script>
     <script src="/acesso.js"></script>
   </body>
 </html>

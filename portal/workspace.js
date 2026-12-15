@@ -2,23 +2,81 @@ let activeView = "documentsView",
   viewRequest = 0,
   logoUrl = "",
   logoTenant = "";
-const showWorkspace = sectionMenu("workspaceNav", (view) => {
+const routes = {
+  documentsView: "visao-geral",
+  wikiView: "documentos",
+  clientsView: "carteira",
+  activityView: "atividade",
+  employeesView: "funcionarios",
+  profileView: "perfil",
+};
+const navButtons = Array.from(
+  el("workspaceNav").querySelectorAll("[data-view]"),
+);
+function showWorkspace(view) {
+  closePanel();
+  if (activeView === "wikiView" && view !== activeView && el("card").hidden)
+    resetCard();
   activeView = view;
-  if (profile) loadView().catch(report);
+  ++viewRequest;
+  for (const button of navButtons) {
+    const selected = button.dataset.view === view;
+    button.setAttribute("aria-current", selected ? "page" : "false");
+    el(button.dataset.view).hidden = !selected;
+    if (selected) {
+      el("currentSection").textContent = button.textContent.trim();
+      document.title = button.textContent.trim() + " · Vermittler";
+    }
+  }
+  el("status").textContent = "";
+}
+function routeFromLocation() {
+  const view = Object.keys(routes).find(
+    (id) => "#" + routes[id] === location.hash,
+  );
+  return !view || (view === "employeesView" && profile?.role !== "dono")
+    ? "documentsView"
+    : view;
+}
+function navigateWorkspace(view) {
+  if (!profile) return;
+  if (location.hash !== "#" + routes[view])
+    history.pushState(null, "", "#" + routes[view]);
+  showWorkspace(view);
+  loadView().catch(report);
+}
+for (const button of navButtons)
+  button.onclick = () => navigateWorkspace(button.dataset.view);
+window.addEventListener("hashchange", () => {
+  if (profile) {
+    showWorkspace(routeFromLocation());
+    loadView().catch(report);
+  }
 });
 window.addEventListener("workspace-logout", () => {
   ++viewRequest;
+  window.clearPortalComponent(el("activityReport"));
   if (logoUrl) URL.revokeObjectURL(logoUrl);
   logoUrl = logoTenant = "";
   el("tenantLogo").hidden = true;
   el("tenantLogo").removeAttribute("src");
+  scopedClient = "";
+  workflowData = null;
+  flowClients.clear();
+  staff = [];
+  el("stageFilter").replaceChildren(new Option("Todos os estados", ""));
+  for (const id of ["staffQuery","staffRole","clientQuery","clientAssignment"]) el(id).value = "";
+  el("clientDirectory").replaceChildren();
+  el("users").reset();
   el("employeeUrl").value = "";
   el("inviteOutput").hidden = true;
-  activeView = "documentsView";
-  // Reset navigation after the account is cleared.
-  queueMicrotask(() => showWorkspace("documentsView"));
+  el("profileForm").reset();
+  if (Object.values(routes).includes(location.hash.slice(1)))
+    history.replaceState(null, "", location.pathname + location.search);
+  showWorkspace("documentsView");
+  document.title = "Atendimento · Vermittler";
 });
-el("workflowCategory").onchange = () => showWorkspace("activityView");
+el("workflowCategory").onchange = () => loadView().catch(report);
 async function updateWorkspace(me) {
   const categories = el("workflowCategory"),
     selected = categories.value;
@@ -41,9 +99,13 @@ async function updateWorkspace(me) {
       /* The document workspace stays available during a storage outage. */
     }
   }
-  if (activeView === "employeesView" && me.role !== "dono")
-    showWorkspace("documentsView");
-  else await loadView();
+  const view = routeFromLocation();
+  if (
+    view !== activeView ||
+    !navButtons.some((button) => button.getAttribute("aria-current") === "page")
+  )
+    showWorkspace(view);
+  await loadView();
 }
 function permission(label, checked) {
   const field = node("label", label),
@@ -61,186 +123,184 @@ form("employeeInvite", async (data) => {
 el("copyEmployee").onclick = async () => {
   try {
     await navigator.clipboard.writeText(el("employeeUrl").value);
-    el("status").textContent = "Convite copiado.";
+    panelNotice("Convite copiado.");
   } catch {
     el("employeeUrl").select();
+    panelNotice("Copie o link selecionado.");
   }
 };
+let workflowData = null;
+let flowClients = new Map();
+let scopedClient = "";
+let staff = [];
+const stageKey = clientId => flowClients.has(clientId) ? flowClients.get(clientId).stage || "none" : "outside";
+
+function drawDirectory() {
+  const map = new Map();
+  for (const doc of docs) {
+    if (!map.has(doc.client)) map.set(doc.client, []);
+    map.get(doc.client).push(doc);
+  }
+  const table = dataTable(["Cliente", "Documentos", "Atendente", "Operacional"], "Carteira de clientes");
+  const query = norm(el("clientQuery").value.trim());
+  const role = el("clientAssignment").value;
+  const groups = [...map.values()].sort((a,b) => (a[0].data.nome || a[0].label).localeCompare(b[0].data.nome || b[0].label,"pt-BR"));
+  const responsible = new Map();
+  for (const mark of marks) {
+    if (!responsible.has(mark.client)) responsible.set(mark.client,[]);
+    responsible.get(mark.client).push(mark);
+  }
+  for (const records of groups) {
+    const doc = records[0], name = doc.data.nome || doc.label, assigned = responsible.get(doc.client) || [];
+    const identity = doc.data.identificação || {};
+    const terms = norm([name, ...records.flatMap(r => Object.values(r.data.identificação || {})), ...assigned.map(m=>m.name)].join(" "));
+    if (role && assigned.some(m=>m.role === role)) continue;
+    if (query && !terms.includes(query) && !(/^\d+$/.test(query) && terms.replace(/[.\-/]/g,"").includes(query))) continue;
+    const row = table.tBodies[0].insertRow(), account = row.insertCell();
+    const open = node("button", name,"text-action");
+    open.onclick = () => {
+      resetCard();
+      scopedClient = doc.client;
+      el("query").value = el("assignment").value = el("category").value = el("stageFilter").value = "";
+      render();
+      navigateWorkspace("wikiView");
+      openCard(doc).catch(report);
+    };
+    account.append(open);
+    if (identity.CPF) account.append(node("small",displayValue("CPF",identity.CPF)));
+    row.insertCell().textContent = records.length;
+    for (const r of ["vendedor","digitador"]) row.insertCell().textContent = assigned.filter(m=>m.role === r).map(m=>m.name).join(", ") || "Sem atribuição";
+  }
+  const count = table.tBodies[0].rows.length;
+  el("clientCount").textContent = count + (count === 1 ? " cliente" : " clientes");
+  el("clientDirectory").replaceChildren(count ? table : node("p",docs.length ? "Nenhum cliente corresponde aos filtros." : "A carteira ainda está vazia.","empty-note"));
+}
+el("clientQuery").oninput = el("clientAssignment").onchange = drawDirectory;
+el("stageFilter").onchange = render;
+function drawCaseState(id) {
+  const box = el("caseState");
+  if (!box) return;
+  box.replaceChildren();
+  const client = flowClients.get(id);
+  if (!client || !workflowData) return;
+  const allowed = profile.role === "dono" || (client.assigned && profile.permissions.manage);
+  const current = workflowData.stages.find(s=>s.id === client.stage);
+  box.append(node("span","Estado do cliente", "filter-title"),node("strong",current?.label || "Sem estado","stage-badge"));
+  if (!allowed) return;
+  const edit = node("button","Alterar estado","text-action");
+  edit.onclick = () => {
+    const category = workflowData.category;
+    const options = workflowData.stages.filter(s=> profile.role === "dono" || s.role === profile.role);
+    const form = node("form"), label = node("label","Novo estado"), select = node("select");
+    select.required = true;
+    select.append(new Option("Selecione um estado",""),...options.map(s=>new Option(s.label,s.id)));
+    if(options.some(s=>s.id===client.stage)) select.value=client.stage;
+    label.append(select); const save = node("button","Salvar estado"); form.append(label,save);
+    const dialog = openPanel("Estado de " + client.name,form,edit);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (save.disabled) return;
+      save.disabled = true;
+      try {
+        await api("workflow/stage",{category,client:id,stage:select.value,version:client.version});
+        if (dialog.open) closePanel();
+        await loadView();
+        panelNotice("Estado atualizado.");
+      } catch (error) {
+        if (dialog.open) closePanel();
+        await loadView().catch(report);
+        report(error);
+      } finally {save.disabled = false;}
+    };
+  };
+  box.append(edit);
+}
+function editPermissions(person, trigger) {
+  const form = node("form"), upload = permission("Enviar PDFs e fichas",person.upload), manage = permission("Assinar, alterar estados e concluir atendimentos",person.manage);
+  const save = node("button","Salvar permissões");
+  form.append(node("p",person.login + " · " + roleName[person.role]), upload.field,manage.field,save);
+  const dialog = openPanel("Permissões de " + person.name,form,trigger);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true;
+    try {
+      await api("employees/permissions",{id:person.id,upload:upload.input.checked,manage:manage.input.checked});
+      if(dialog.open) closePanel();
+      await loadView();
+      panelNotice("Permissões atualizadas.");
+    } catch(error) { report(error); } finally {save.disabled=false;}
+  };
+}
+function drawStaff() {
+  const role = el("staffRole").value, query = norm(el("staffQuery").value.trim());
+  const rows = staff.filter(p => (!role || p.role === role) && norm(p.name + " " + p.login).includes(query));
+  const table = dataTable(["Funcionário","Perfil","Permissões","Gerenciar"],"Funcionários da empresa");
+  for (const person of rows) {
+    const row = table.tBodies[0].insertRow(), name = row.insertCell();
+    name.append(node("strong",person.name),node("small",person.login));
+    row.insertCell().textContent = roleName[person.role];
+    const perms = row.insertCell();
+    for (const [key,title] of [["upload","Envio"],["manage","Atendimento"]]) {
+      if (person[key]) perms.append(node("span",title,"permission-tag"));
+    }
+    if (!perms.childNodes.length) perms.textContent = "Somente consulta";
+    const edit = node("button","Editar","secondary");
+    edit.setAttribute("aria-label","Editar permissões de " + person.name);
+    edit.onclick = () => editPermissions(person,edit);
+    row.insertCell().append(edit);
+  }
+  const seats = profile.company?.seats, full = Number.isInteger(seats) && seats !== -1 && staff.length >= seats;
+  el("seatCount").textContent = seats === -1 ? staff.length + " · Sem limite de vagas" : staff.length + " de " + seats + " vagas ocupadas";
+  for (const id of ["team","inviteEmployee"]) {el(id).disabled=full;el(id).title=full ? "Limite de funcionários atingido" : "";}
+  el("staffCount").textContent = rows.length + (rows.length===1 ? " funcionário" : " funcionários");
+  el("employees").replaceChildren(rows.length ? table : node("p",staff.length ? "Nenhum funcionário corresponde aos filtros." : "A equipe ainda não tem funcionários.","empty-note"));
+}
+el("staffQuery").oninput = el("staffRole").onchange = drawStaff;
+
 async function loadView() {
   const request = ++viewRequest;
   if (activeView === "employeesView") {
-    const employees = await api("employees");
-    if (request !== viewRequest) return;
-    const seats = profile.company?.seats;
-    el("employees").replaceChildren(
-      node("h2", "Permissões"),
-      node(
-        "p",
-        employees.length +
-          " funcionários · " +
-          (seats === -1 ? "sem limite" : "limite de " + seats),
-      ),
-    );
-    for (const e of employees) {
-      const card = node("article", null, "manage-card");
-      const upload = permission("Enviar PDFs e fichas", e.upload),
-        manage = permission(
-          "Assinar, atualizar estados e concluir atendimentos",
-          e.manage,
-        );
-      card.append(
-        node("h3", e.name),
-        node(
-          "small",
-          e.login +
-            " · " +
-            (e.role === "vendedor" ? "Atendente" : "Operacional"),
-        ),
-        upload.field,
-        manage.field,
-        button("Salvar permissões", async () => {
-          await api("employees/permissions", {
-            id: e.id,
-            upload: upload.input.checked,
-            manage: manage.input.checked,
-          });
-          el("status").textContent = "Permissões atualizadas.";
-        }),
-      );
-      el("employees").append(card);
+    const result = await api("employees");
+    if(request === viewRequest) {staff=result;drawStaff();}
+    return;
+  }
+  if (!["wikiView","activityView"].includes(activeView)) return;
+  const section = activeView, category = el("workflowCategory").value;
+  let flow;
+  try { flow = await api("workflow?category="+encodeURIComponent(category)); }
+  catch(error) {
+    if(request !== viewRequest) return;
+    workflowData=null;flowClients.clear();
+    if(section === "activityView") {
+      window.clearPortalComponent(el("activityReport"));
+      el("activityReport").replaceChildren(node("p","Não foi possível carregar a atividade. Use Atualizar para tentar novamente.","empty-note"));
+    } else {
+      el("stageFilter").replaceChildren(new Option("Todos os estados",""));
+      render(); drawCaseState(docs.find(d=>d.id===selectedDocument)?.client);
     }
-  } else if (activeView === "activityView") {
-    const [flow, assigned] = await Promise.all([
-      api(
-        "workflow?category=" + encodeURIComponent(el("workflowCategory").value),
-      ),
-      api("marks"),
-    ]);
-    if (request === viewRequest) drawActivity(flow, assigned);
+    throw error;
   }
-}
-function bars(title, values) {
-  const chart = node("article", null, "manage-card");
-  chart.append(node("h3", title));
-  const max = Math.max(1, ...values.map((v) => v[1]));
-  for (const [label, value] of values) {
-    const row = node("div", null, "chart-row"),
-      bar = node("meter");
-    bar.min = 0;
-    bar.max = max;
-    bar.value = value;
-    bar.setAttribute("aria-label", label);
-    row.append(node("span", label), bar, node("strong", String(value)));
-    chart.append(row);
+  if(request !== viewRequest) return;
+  workflowData = flow;
+  flowClients = new Map(flow.clients.map(c=>[c.client,c]));
+  if (section === "wikiView") {
+    const filter = el("stageFilter"), old = filter.value;
+    filter.replaceChildren(new Option("Todos os estados",""),new Option("Sem estado","none"),...flow.stages.map(s=>new Option(s.label,s.id)),new Option("Fora da categoria","outside"));
+    if ([...filter.options].some(o=>o.value===old)) filter.value=old;
+    render();
+    drawCaseState(docs.find(d=>d.id===selectedDocument)?.client);
+    return;
   }
-  if (!values.length)
-    chart.append(node("small", "Nenhuma abertura registrada no período."));
-  return chart;
-}
-function drawActivity(flow, assigned) {
-  const root = el("activityReport"),
-    counts = new Map(),
-    documents = { processando: 0, terminado: 0, falha: 0 };
-  const states = new Map(flow.stages.map((s) => [s.id, s]));
-  root.replaceChildren();
-  const signatureMap = new Map();
-  for (const mark of assigned) {
-    if (!signatureMap.has(mark.client)) signatureMap.set(mark.client, []);
-    signatureMap.get(mark.client).push(mark);
+  const documents = {processando:0, terminado:0, falha:0, semEstado:0}, counts = new Map();
+  const assigned = new Set(marks.map(m=>m.client));
+  const states = new Map(flow.stages.map(s=>[s.id,s]));
+  for(const c of flow.clients){
+    counts.set(c.stage,(counts.get(c.stage)||0)+1);
+    const group = states.get(c.stage)?.group || (assigned.has(c.client) ? "processando" : "semEstado");
+    documents[group] += c.documents;
   }
-  for (const client of flow.clients) {
-    counts.set(client.stage, (counts.get(client.stage) || 0) + 1);
-    const group =
-      states.get(client.stage)?.group ||
-      (signatureMap.has(client.client) ? "processando" : null);
-    if (group) documents[group] += client.documents;
-  }
-  if (profile.role === "dono") {
-    const metrics = node("div", null, "metrics");
-    for (const [label, value] of [
-      ["Clientes atendidos · 30 dias", flow.servedClients],
-      [
-        "Clientes com assinatura",
-        flow.clients.filter((c) => signatureMap.has(c.client)).length,
-      ],
-      ["Documentos abertos · 30 dias", flow.openedDocuments],
-      ["Documentos em processamento", documents.processando],
-      ["Documentos terminados (pagos)", documents.terminado],
-      ["Documentos em estado de falha", documents.falha],
-    ]) {
-      const cell = node("div", label);
-      cell.append(node("strong", String(value)));
-      metrics.append(cell);
-    }
-    root.append(
-      metrics,
-      bars(
-        "Aberturas por dia · últimos 30 dias",
-        flow.daily.map((d) => [d.day.split("-").reverse().join("/"), d.opens]),
-      ),
-      bars("Clientes por estado", [
-        ["Sem estado", counts.get("") || 0],
-        ...flow.stages.map((s) => [s.label, counts.get(s.id) || 0]),
-      ]),
-    );
-  }
-  root.append(node("h2", "Clientes · " + flow.label));
-  if (!flow.clients.length)
-    root.append(
-      node("p", "Nenhum extrato ou contracheque SIAPE identificado."),
-    );
-  for (const client of flow.clients) {
-    const card = node("article", null, "manage-card"),
-      signatures = signatureMap.get(client.client) || [];
-    card.append(
-      node("h3", client.name),
-      node("p", states.get(client.stage)?.label || "Sem estado"),
-    );
-    for (const [role, label] of [
-      ["vendedor", "Atendente"],
-      ["digitador", "Operacional"],
-    ])
-      card.append(
-        node(
-          "small",
-          label +
-            " · " +
-            (signatures
-              .filter((m) => m.role === role)
-              .map((m) => m.name)
-              .join(", ") || "Sem assinatura"),
-        ),
-      );
-    if (
-      profile.role === "dono" ||
-      (client.assigned && profile.permissions.manage)
-    ) {
-      const select = node("select"),
-        label = node("label", "Novo estado");
-      select.append(new Option("Selecione um estado", ""));
-      for (const s of flow.stages.filter(
-        (s) => profile.role === "dono" || s.role === profile.role,
-      ))
-        select.append(new Option(s.label, s.id));
-      label.append(select);
-      card.append(
-        label,
-        button("Salvar estado", async () => {
-          if (!select.value) throw Error("Selecione um estado.");
-          try {
-            await api("workflow/stage", {
-              category: flow.category,
-              client: client.client,
-              stage: select.value,
-              version: client.version,
-            });
-            el("status").textContent = "Estado atualizado.";
-          } finally {
-            await loadView();
-          }
-        }),
-      );
-    }
-    root.append(card);
-  }
+  window.renderActivityCharts(el("activityReport"),profile.role==="dono" ? flow.daily : null,[
+    ["Sem estado",counts.get("")||0],...flow.stages.map(s=>[s.label,counts.get(s.id)||0])
+  ],documents);
 }

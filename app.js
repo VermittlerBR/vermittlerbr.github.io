@@ -4,30 +4,41 @@ let session,
   profile,
   docs = [],
   marks = [];
+let selectedDocument = null;
+let cardRequest = 0;
+let refreshRequest = 0;
+let overviewCategory = "";
+const roleName = {
+  dono: "Dono",
+  vendedor: "Atendente",
+  digitador: "Operacional",
+};
 function leave(message = "") {
+  closePanel();
   window.dispatchEvent(new Event("workspace-logout"));
   session = null;
   localStorage.removeItem(key);
   el("desk").hidden = el("exit").hidden = true;
   el("entry").hidden = false;
-  el("wikiView").hidden = true;
-  el("overviewArea").hidden = false;
-  el("wikiEmpty").hidden = false;
-  el("card").hidden = true;
+  ++refreshRequest;
+  resetCard();
+  overviewCategory = "";
+  window.clearPortalComponent(el("overviewArea"));
   docs = [];
   el("query").value = el("category").value = el("assignment").value = "";
   marks = [];
   profile = null;
   for (const id of ["card", "docs", "activityReport", "employees"])
     el(id).replaceChildren();
+  el("entryStatus").append(el("status"));
   el("status").textContent = message;
-  if (message) window.alert("✕  " + message);
+  el("login").elements.login.focus();
 }
 window.addEventListener("storage", (event) => {
   if (event.key === key && session && !event.newValue) leave();
 });
 function report(e) {
-  el("status").textContent = e.message;
+  panelNotice(e.message);
 }
 async function api(path, body, pdf = false) {
   const started = session;
@@ -50,7 +61,7 @@ async function api(path, body, pdf = false) {
 function form(id, handler) {
   el(id).onsubmit = async (event) => {
     event.preventDefault();
-    el("status").textContent = "";
+    panelNotice("");
     const submit = event.submitter || el(id).querySelector("button");
     if (submit.disabled) return;
     submit.disabled = true;
@@ -68,17 +79,28 @@ const users = el("users");
 users.append(el("fields").content.cloneNode(true));
 users.insertAdjacentHTML(
   "beforeend",
-  '<label>Perfil<select name="role"><option value="vendedor">Vendedor</option><option value="digitador">Digitador</option></select></label><button>Criar conta</button>',
+  '<label>Perfil<select name="role"><option value="vendedor">Atendente</option><option value="digitador">Operacional</option></select></label><button>Criar conta</button>',
 );
 form("users", async (data) => {
   await api("users", data);
+  closePanel();
   el("status").textContent = "Conta criada.";
   await refresh();
 });
 function button(label, action) {
   const b = document.createElement("button");
   b.textContent = label;
-  b.onclick = () => action().catch(report);
+  b.type = "button";
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      report(error);
+    } finally {
+      b.disabled = false;
+    }
+  };
   return b;
 }
 function node(tag, text, className) {
@@ -106,42 +128,69 @@ function categoryOf(data) {
         : "Documento")
   );
 }
-// Resumos são calculados a partir da carteira carregada, sem dados de exemplo.
-function drawPortfolioCharts(byClient) {
-  let root = el("portfolioCharts");
-  if (!root) {
-    root = node("div", null, "portfolio-charts");
-    root.id = "portfolioCharts";
-    el("metrics").insertAdjacentElement("afterend", root);
-  }
-  const categories = new Map();
-  const clients = new Set();
-  for (const doc of docs) {
-    const category = categoryOf(doc.data);
-    categories.set(category, (categories.get(category) || 0) + 1);
-    clients.add(doc.client);
-  }
-  const assigned = [...clients].filter((client) =>
-    (byClient.get(client) || []).some((mark) => mark.role === "vendedor"),
-  ).length;
-
-  window.renderPortfolioCharts(root, [...categories.entries()].sort((a, b) => b[1] - a[1]), assigned, clients.size, docs.length);
+function renderDashboard() {
+  window.renderOverview(el("overviewArea"), {
+    docs,
+    marks,
+    storage: profile?.storage,
+    category: overviewCategory,
+    onCategory(value) {
+      overviewCategory = value;
+      renderDashboard();
+    },
+    onOpen(doc) {
+      scopedClient = ""; el("stageFilter").value = "";
+      el("query").value = el("assignment").value = "";
+      el("category").value = overviewCategory;
+      render();
+      navigateWorkspace("wikiView");
+      openCard(doc).catch(report);
+    },
+  });
+}
+function resetCard() {
+  ++cardRequest;
+  selectedDocument = null;
+  el("card").replaceChildren();
+  el("card").hidden = true;
+  el("wikiEmpty").hidden = false;
+  el("wikiEmpty").querySelector("h2").textContent = "Selecione um cliente";
+  el("wikiEmpty").querySelector("p").textContent =
+    "Escolha um documento na lista para consultar a ficha.";
+  for (const item of el("docs").querySelectorAll("[aria-current]"))
+    item.removeAttribute("aria-current");
 }
 function renderFilterChips() {
-  for (const [selectId, rootId] of [["category", "categoryFilters"], ["assignment", "assignmentFilters"]]) {
-    const select = el(selectId), root = el(rootId);
-    root.replaceChildren(...[...select.options].map((option) => {
-      const chip = node("button", option.textContent);
-      chip.type = "button";
-      chip.setAttribute("aria-pressed", String(select.value === option.value));
-      chip.onclick = () => { select.value = option.value; render(); };
-      return chip;
-    }));
+  for (const [selectId, rootId] of [
+    ["category", "categoryFilters"],
+    ["assignment", "assignmentFilters"],
+  ]) {
+    const select = el(selectId),
+      root = el(rootId);
+    const active = root.contains(document.activeElement);
+    root.replaceChildren(
+      ...Array.from(select.options, (option) => {
+        const chip = node("button", option.textContent);
+        chip.type = "button";
+        chip.setAttribute(
+          "aria-pressed",
+          String(select.value === option.value),
+        );
+        chip.onclick = () => {
+          select.value = option.value;
+          render();
+        };
+        return chip;
+      }),
+    );
+    if (active) root.querySelector('[aria-pressed="true"]')?.focus();
   }
 }
 function render() {
   renderFilterChips();
+  const visible = new Set();
   const words = norm(el("query").value).trim().split(/\s+/);
+  const stageFilter = el("stageFilter").value;
   const categoryFilter = el("category").value,
     missingRole = el("assignment").value;
   el("docs").replaceChildren();
@@ -156,11 +205,25 @@ function render() {
     const signatures = byClient.get(d.client) || [];
     const category = categoryOf(d.data);
     if (
+      (scopedClient && d.client !== scopedClient) ||
+      (stageFilter && stageKey(d.client) !== stageFilter) ||
       (categoryFilter && category !== categoryFilter) ||
       (missingRole && signatures.some((m) => m.role === missingRole))
     )
       continue;
-    const terms = norm(JSON.stringify([d, category, signatures]));
+    const terms = norm(
+      [
+        d.data.nome,
+        d.label,
+        d.data.tipo,
+        category,
+        d.issued,
+        d.data.folha,
+        ...Object.values(d.data.identificação || {}),
+        ...(d.data.itens || []).flatMap(Object.values),
+        ...signatures.map((mark) => mark.name),
+      ].join(" "),
+    );
     if (
       !words.every(
         (w) =>
@@ -170,6 +233,7 @@ function render() {
     )
       continue;
     shown++;
+    visible.add(d.id);
     let group = profiles.get(d.client);
     if (!group) {
       const row = node("li"),
@@ -195,8 +259,17 @@ function render() {
       el("docs").append(row);
     }
     const info = node("div", null, "document-choice");
+    const choice = button(category, () => openCard(d));
+    choice.dataset.doc = d.id;
+    choice.setAttribute(
+      "aria-label",
+      [d.data.nome || d.label, category, d.data.folha || d.issued]
+        .filter(Boolean)
+        .join(" · "),
+    );
+    if (selectedDocument === d.id) choice.setAttribute("aria-current", "true");
     info.append(
-      button(category, () => openCard(d)),
+      choice,
       node(
         "small",
         [d.data.folha || d.issued, d.opened && "Aberto por " + d.opened]
@@ -206,6 +279,7 @@ function render() {
     );
     group.append(info);
   }
+  if (selectedDocument && !visible.has(selectedDocument)) resetCard();
   if (!shown)
     el("docs").append(
       node(
@@ -217,7 +291,7 @@ function render() {
     );
   el("clearSearch").disabled = !(
     el("query").value ||
-    categoryFilter ||
+    categoryFilter || stageFilter || scopedClient ||
     missingRole
   );
   el("matches").textContent =
@@ -226,43 +300,33 @@ function render() {
     " · " +
     shown +
     (shown === 1 ? " documento encontrado" : " documentos encontrados");
-  const metric = (label, value, detail) => {
-    const card = node("div", null, "metric-card");
-    card.append(node("small", label), node("strong", String(value)));
-    if (detail) card.append(node("small", detail));
-    return card;
-  };
-  const clientIds = new Set(docs.map((d) => d.client));
-  const unassigned = [...clientIds].filter((client) =>
-    !(byClient.get(client) || []).some((mark) => mark.role === "vendedor"),
-  ).length;
-  el("metrics").replaceChildren(
-    metric("Clientes", clientIds.size, "Na carteira"),
-    metric("Documentos", docs.length, "Disponíveis para consulta"),
-    metric("Sem atendente", unassigned, "Clientes aguardando atribuição"),
-  );
-  drawPortfolioCharts(byClient);
-  if (profile?.storage) {
-    const { used, quotaBytes } = profile.storage;
-    const format = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
-    const amount =
-      used < 1000
-        ? used + " B"
-        : used < 1e6
-          ? format.format(used / 1000) + " kB"
-          : format.format(used / 1e6) + " MB";
-    el("metrics").append(
-      metric("Armazenamento", amount, "de " + format.format(quotaBytes / 1e9) + " GB da empresa"),
-    );
-  }
 }
-function fields(parent, title, values) {
+function displayValue(label, value, currency = false) {
+  if (value == null || value === "") return "Não informado";
+  if (label === "CPF")
+    return String(value).replace(
+      /^(\d{3})(\d{3})(\d{3})(\d{2})$/,
+      "$1.$2.$3-$4",
+    );
+  if (currency) {
+    if (typeof value === "number") return money(value);
+    const text = String(value)
+      .replace(/^R\$\s*/, "")
+      .replace("−", "-")
+      .trim();
+    if (/^-?[\d.]+(?:,\d+)?$/.test(text))
+      return money(Number(text.replaceAll(".", "").replace(",", ".")));
+  }
+  return String(value);
+}
+function fields(parent, title, values, currency = false) {
+  if (!Object.keys(values || {}).length) return;
   const box = node("section", null, "sheet");
   box.append(node("h3", title));
   const grid = node("dl", null, "grid");
   for (const [k, v] of Object.entries(values || {})) {
     const item = node("div");
-    item.append(node("dt", k), node("dd", v ?? "Não informado"));
+    item.append(node("dt", k), node("dd", displayValue(k, v, currency)));
     grid.append(item);
   }
   box.append(grid);
@@ -270,17 +334,63 @@ function fields(parent, title, values) {
 }
 async function openCard(d) {
   const path = "docs/" + d.id + "/";
-  await api(path + "open", {});
+  resetCard();
+  const request = cardRequest;
+  selectedDocument = d.id;
+  for (const item of el("docs").querySelectorAll("[data-doc]")) {
+    if (item.dataset.doc === d.id) item.setAttribute("aria-current", "true");
+  }
+  el("wikiEmpty").querySelector("h2").textContent = "Carregando ficha…";
+  el("wikiEmpty").querySelector("p").textContent = "";
+  try {
+    await api(path + "open", {});
+  } catch (error) {
+    if (request !== cardRequest) return;
+    resetCard();
+    throw error;
+  }
+  if (request !== cardRequest) return;
+  d.opened = profile.name;
   const card = node("div"),
     data = d.data;
   el("card").replaceChildren(card);
   el("card").hidden = false;
   el("wikiEmpty").hidden = true;
-  el("wikiView").classList.add("has-selection");
-  card.replaceChildren(node("h2", data.nome || d.label));
-  const stage = node("p", "Aberto por " + profile.name);
-  card.append(stage);
-  fields(card, "Identificação", data.identificação || { Documento: d.label });
+
+  card.replaceChildren(
+    node(
+      "small",
+      [d.category, data.folha || d.issued?.split("-").reverse().join("/")]
+        .filter(Boolean)
+        .join(" · "),
+      "sheet-type",
+    ),
+    node("h2", data.nome || d.label),
+  );
+  card.tabIndex = -1;
+  card.focus({ preventScroll: true });
+  if (matchMedia("(max-width: 760px)").matches)
+    card.scrollIntoView({ block: "start" });
+  const actions = node("div", null, "doc-actions");
+  const controls = node("div", null, "actions");
+  const caseState = node("div");
+  caseState.id = "caseState";
+  card.append(assignmentStrip(d.client), caseState, actions);
+  drawCaseState(d.client);
+  const stage = node("small");
+  stage.setAttribute("role", "status");
+  const identity = data.identificação || {};
+  const ordered = {};
+  for (const key of ["CPF", "Matrícula", "Ponto", "Órgão"])
+    if (key in identity) ordered[key] = identity[key];
+  Object.assign(ordered, identity);
+  if (data.nascimento) ordered.Nascimento = data.nascimento;
+  if (data.idade != null) ordered.Idade = data.idade;
+  fields(
+    card,
+    "Identificação",
+    Object.keys(ordered).length ? ordered : { Documento: d.label },
+  );
   if (Object.keys(data).length === 0)
     card.append(
       node(
@@ -295,19 +405,18 @@ async function openCard(d) {
       for (const key of ["Líquido", "Bruto", "Descontos"]) {
         const metric = node("div", key);
         metric.append(
-          node(
-            "strong",
-            data.valores?.[key] != null
-              ? "R$ " + data.valores[key]
-              : "Não informado",
-          ),
+          node("strong", displayValue(key, data.valores?.[key], true)),
         );
         metrics.append(metric);
       }
       card.append(metrics);
     } else if (data.campo) {
       const featured = node("section", null, "wiki-margin");
-      featured.append(node("small", "MARGEM DISPONÍVEL"), node("span", data.campo), node("strong", data.margem == null ? "Não informada" : "R$ " + data.margem));
+      featured.append(
+        node("small", "MARGEM DISPONÍVEL"),
+        node("span", data.campo),
+        node("strong", displayValue(data.campo, data.margem, true)),
+      );
       card.append(featured);
     }
     fields(
@@ -316,61 +425,28 @@ async function openCard(d) {
         ? "Valores do contracheque"
         : "Margens e valores",
       data.valores,
+      true,
     );
-    const contracts = node("details");
-    contracts.append(
-      node(
-        "summary",
-        "Contratos e rubricas (" + (data.itens || []).length + ")",
-      ),
-    );
-    card.append(contracts);
-    for (const item of data.itens || [])
-      fields(
-        contracts,
-        item.Contrato ? "Contrato " + item.Contrato : "Rubrica",
-        item,
-      );
-    if (data.tipo !== "Contracheque SIAPE") await simulation(card, path, data);
+    const items = data.itens || [];
+    const contracts = node("button", "Contratos e rubricas (" + items.length + ")", "secondary");
+    contracts.type = "button";
+    contracts.onclick = () => openPanel("Contratos e rubricas", contractsPanel(items), contracts);
+    actions.append(contracts);
   }
-  const assigned = marks.filter((m) => m.client === d.client);
-  card.append(
-    node("h3", "Responsáveis"),
-    node(
-      "p",
-      assigned.map((m) => m.name + " · " + m.role).join(" / ") ||
-        "Sem responsável",
-    ),
-  );
   if (session.role !== "dono" && profile.permissions?.manage !== false) {
-    card.append(
+    controls.append(
       button("Assinar atendimento", async () => {
         await api(path + "sign", {});
         await refresh();
-        await openCard(d);
+        if (selectedDocument === d.id && activeView === "wikiView") await openCard(d);
       }),
       button("Concluir meu atendimento", async () => {
         await api(path + "complete", {});
         stage.textContent = "Atendimento concluído.";
-      }),
+      })
     );
-  } else if (session.role === "dono") {
-    const history = await api(path + "history");
-    const list = node("details");
-    list.append(node("summary", "Histórico do documento"));
-    for (const h of history)
-      list.append(
-        node(
-          "p",
-          new Date(h.at).toLocaleString("pt-BR") +
-            " · " +
-            h.action +
-            " por " +
-            h.name,
-        ),
-      );
-    card.append(list);
-  }
+    card.append(controls, stage);
+  } else if (session.role === "dono") actions.append(historyButton(path));
   const pdf = button("Ver PDF original", async () => {
     const win = window.open("about:blank");
     if (!win) throw Error("Permita abrir a nova aba.");
@@ -385,148 +461,29 @@ async function openCard(d) {
     }
   });
   pdf.className = "secondary";
-  card.append(pdf);
+  actions.prepend(pdf);
   el("card").scrollTop = 0;
 }
-async function simulation(card, path, data) {
-  const box = node("details");
-  box.append(node("summary", "Simular refinanciamento e cartão"));
-  const f = node("form"),
-    options = { lines: {} },
-    result = node("div");
-  for (const [key, label, value] of [
-    ["origin", "Origem (% a.m.)", 2],
-    ["target", "Destino (% a.m.)", 1.6],
-    ["months", "Prazo em meses", 96],
-    ["cost", "Custo por contrato (R$)", 0],
-  ]) {
-    const l = node("label", label),
-      i = node("input");
-    i.type = "number";
-    i.step = "any";
-    i.required = true;
-    i.min = 0;
-    i.value = value;
-    l.append(i);
-    f.append(l);
-    i.name = key;
-    options[key] = value;
-    i.oninput = () => (options[key] = i.value);
-  }
-  const presets = Array.isArray(data.presets) ? data.presets : [];
-  if (presets.length) {
-    const wrap = node("label", "Preset"),
-      select = node("select"),
-      note = node("small");
-    presets.forEach((p, index) => {
-      const o = node("option", p.nome);
-      o.value = index;
-      select.append(o);
-    });
-    wrap.append(select, note);
-    f.prepend(wrap);
-    const apply = () => {
-      const p = presets[Number(select.value)];
-      for (const [key, attr] of Object.entries({
-        origin: "taxa_origem",
-        target: "taxa_nova",
-        cost: "custo_por_contrato",
-        months: "prazo",
-      })) {
-        options[key] = String(p[attr]).replace(",", ".");
-        f.elements[key].value = options[key];
-      }
-      note.textContent = p.instrucao;
-    };
-    apply();
-    select.onchange = () => {
-      apply();
-      calc().catch(report);
-    };
-  }
-  const cardMargin = node("label", "Margem de cartão (R$)"),
-    amount = node("input");
-  amount.type = "number";
-  amount.step = "0.01";
-  amount.value = String(data.valores?.["Líquida Cartão"] ?? "")
-    .replaceAll(".", "")
-    .replace(",", ".");
-  amount.oninput = () => {
-    options.cardMargin = amount.value === "" ? null : Number(amount.value);
-  };
-  cardMargin.append(amount);
-  f.append(cardMargin);
-  async function calc() {
-    const sim = await api(path + "simulate", options);
-    result.replaceChildren(
-      node("p", "Cartão · " + money(sim.card)),
-      node("strong", "Troco total · " + money(sim.total)),
-    );
-    if (!sim.rows.length)
-      result.append(node("p", "Nenhum contrato para portar."));
-    for (const row of sim.rows) {
-      const line = (options.lines[row.index] ??= {}),
-        group = node("fieldset");
-      group.append(
-        node("legend", "Contrato " + row.contract),
-        node(
-          "p",
-          "Quitação " + money(row.payoff) + " · Troco " + money(row.cash),
-        ),
-      );
-      const label = node("label", "Incluir no total"),
-        check = node("input");
-      check.type = "checkbox";
-      check.checked = row.selected;
-      check.onchange = () => {
-        line.selected = check.checked;
-        calc().catch(report);
-      };
-      label.append(check);
-      group.append(label);
-      for (const [k, t] of [
-        ["origin", "Origem por linha"],
-        ["target", "Destino por linha"],
-      ]) {
-        const l = node("label", t),
-          i = node("input");
-        i.type = "number";
-        i.step = "any";
-        i.min = 0;
-        i.placeholder = options[k];
-        i.value = line[k] ?? "";
-        i.oninput = () => {
-          if (i.value === "") delete line[k];
-          else line[k] = i.value;
-        };
-        l.append(i);
-        group.append(l);
-      }
-      result.append(group);
-    }
-  }
-  f.append(result, node("button", "Recalcular"));
-  f.onsubmit = (e) => {
-    e.preventDefault();
-    calc().catch(report);
-  };
-  box.append(f);
-  card.append(box);
-  await calc();
-}
 async function refresh() {
+  const request = ++refreshRequest;
   const [records, assigned, me] = await Promise.all([
     api("docs"),
     api("marks"),
     api("me"),
     api("site/ping"),
   ]);
+  if (request !== refreshRequest) return;
   profile = me;
   session.role = me.role;
-  docs = records.map(({ sheet, ...d }) => ({
-    ...d,
-    data: JSON.parse(sheet || "{}"),
-  }));
+  docs = records.map(({ sheet, ...record }) => {
+    let data = {};
+    try {
+      data = (typeof sheet === "string" ? JSON.parse(sheet) : sheet) || {};
+    } catch {
+      /* Older PDFs can lack a readable sheet. */
+    }
+    return { ...record, data, category: categoryOf(data) };
+  });
   const categorySelect = el("category"),
     previous = categorySelect.value;
   const categories = [...new Set(docs.map((d) => categoryOf(d.data)))].sort(
@@ -537,8 +494,10 @@ async function refresh() {
     ...categories.map((c) => new Option(c, c)),
   );
   if (categories.includes(previous)) categorySelect.value = previous;
+  if (!categories.includes(overviewCategory)) overviewCategory = "";
   marks = assigned;
-  el("profile").textContent = me.name + " · " + me.role;
+  el("accountName").textContent = me.name;
+  el("profile").textContent = roleName[me.role] || me.role;
   el("avatar").hidden = !me.photo;
   if (me.photo) el("avatar").src = me.photo;
   el("profileForm").elements.name.value = me.name;
@@ -546,19 +505,26 @@ async function refresh() {
   el("team").hidden = me.role !== "dono";
   el("desk").hidden = el("exit").hidden = false;
   el("entry").hidden = true;
+  el("desk").after(el("status"));
   el("employeeTab").hidden = me.role !== "dono";
   el("tenantName").textContent = me.company?.name || me.name;
-  await updateWorkspace(me);
   render();
+  renderDashboard();
+  drawDirectory();
+  await updateWorkspace(me);
 }
 async function connect(data) {
   session = data;
   localStorage.setItem(key, JSON.stringify(data));
   await refresh();
 }
+el("entryStatus").append(el("status"));
 form("login", async (data) => connect(await api("login", data)));
 el("profileForm").onsubmit = async (e) => {
   e.preventDefault();
+  const submit = e.target.querySelector("button");
+  if (submit.disabled) return;
+  submit.disabled = true;
   try {
     const data = Object.fromEntries(new FormData(e.target)),
       file = data.photo;
@@ -588,32 +554,50 @@ el("profileForm").onsubmit = async (e) => {
     await api("profile", data);
     el("profileForm").reset();
     await refresh();
+    el("status").textContent = "Perfil atualizado.";
   } catch (e) {
     report(e);
+  } finally {
+    submit.disabled = false;
   }
 };
-el("openWiki").onclick = () => {
-  el("overviewArea").hidden = true;
-  el("wikiView").hidden = false;
-  el("query").focus();
+el("backToResults").onclick = () => {
+  const choice = Array.from(el("docs").querySelectorAll("[data-doc]")).find(
+    (item) => item.dataset.doc === selectedDocument,
+  );
+  resetCard();
+  (choice || el("query")).focus();
 };
-el("backOverview").onclick = () => {
-  el("wikiView").hidden = true;
-  el("overviewArea").hidden = false;
-};
+el("openWiki").onclick = () => navigateWorkspace("clientsView");
 el("query").oninput = render;
 el("category").onchange = el("assignment").onchange = render;
 el("clearSearch").onclick = () => {
+  scopedClient = ""; el("stageFilter").value = "";
   el("query").value = el("category").value = el("assignment").value = "";
   render();
   el("query").focus();
 };
-el("reload").onclick = () => refresh().catch(report);
+el("reload").onclick = async () => {
+  el("reload").disabled = true;
+  try {
+    await refresh();
+    const selected = docs.find((d) => d.id === selectedDocument);
+    if (selected && activeView === "wikiView") await openCard(selected);
+    el("status").textContent = "Dados atualizados.";
+  } catch (error) {
+    report(error);
+  } finally {
+    el("reload").disabled = false;
+  }
+};
 el("exit").onclick = async () => {
+  let message = "";
   try {
     await api("logout", {});
+  } catch (error) {
+    message = error.message;
   } finally {
-    leave();
+    leave(message);
   }
 };
 async function start() {

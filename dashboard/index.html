@@ -12,13 +12,17 @@
   <body>
     <header>
       <img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span
-      ><span class="sep">/</span> Administração<button hidden id="logout">
-        Sair
-      </button>
+      ><span class="sep">/</span> Administração
     </header>
     <main>
       <section id="entry">
-        <div class="admin-intro"><img src="/rubi.svg" width="48" height="48" alt="" /><h1>Entrar na administração</h1><p>Use suas credenciais e confirme o código enviado por e-mail.</p></div>
+        <div class="admin-intro">
+          <img src="/rubi.svg" width="48" height="48" alt="" />
+          <h1 id="adminTitle">Entrar na administração</h1>
+          <p id="adminInstruction">
+            Use suas credenciais e confirme o código enviado por e-mail.
+          </p>
+        </div>
         <form id="admin">
           <label
             >Usuário<input
@@ -50,10 +54,24 @@
         </form>
         <section id="links" hidden>
           <nav id="adminNav" class="sidebar" aria-label="Administração">
-            <small>Administração geral</small
-            ><button data-view="adminCustomers">Clientes do site</button
-            ><button data-view="adminPlans">Acessos e pagamentos</button
-            ><button data-view="adminLimits">Empresas e limites</button>
+            <div class="nav-brand">
+              <img src="/rubi.svg" alt="" /><strong>Vermittler</strong>
+              <button
+                type="button"
+                class="nav-toggle"
+                aria-expanded="false"
+                aria-controls="navItems"
+              >
+                Menu
+              </button>
+            </div>
+            <div id="navItems" class="nav-items">
+              <small>Administração</small
+              ><button data-view="adminCustomers">Visão geral</button
+              ><button data-view="adminPlans">Acessos e pagamentos</button
+              ><button data-view="adminLimits">Empresas e limites</button>
+              <button type="button" id="logout" hidden>Sair da conta</button>
+            </div>
           </nav>
           <div class="workspace-content">
             <section id="adminCustomers">
@@ -65,6 +83,10 @@
                 <button id="refresh" class="secondary">Atualizar painel</button>
               </div>
               <div id="totals" class="metrics"></div>
+              <section class="panel">
+                <h2>Uso como convidado</h2>
+                <dl class="guest-summary" id="guests"></dl>
+              </section>
               <section class="panel">
                 <h2>Empresas e armazenamento</h2>
                 <p>Os PDFs de toda a equipe compartilham a cota da empresa.</p>
@@ -102,19 +124,30 @@
             </section>
             <section id="adminPlans" hidden>
               <h1>Acessos e pagamentos</h1>
+              <label class="company-search"
+                >Buscar empresa<input
+                  type="search"
+                  id="planSearch"
+                  placeholder="Nome, responsável ou e-mail"
+              /></label>
               <div id="subscriptions"></div>
-              <details class="panel">
-                <summary>Convidar dono de empresa</summary>
+              <button class="secondary" type="button" data-panel="ownerInvitePanel">Convidar dono de empresa</button><div id="ownerInvitePanel" hidden>
                 <p>Cada link permite um cadastro e vale por 24 horas.</p>
                 <button id="issue">Gerar link de cadastro</button>
                 <div id="result" hidden>
                   <label>Link de cadastro<input id="url" readonly /></label>
                   <button id="copy" class="secondary">Copiar link</button>
                 </div>
-              </details>
+              </div>
             </section>
             <section id="adminLimits" hidden>
               <h1>Empresas e limites</h1>
+              <label class="company-search"
+                >Buscar empresa<input
+                  type="search"
+                  id="limitSearch"
+                  placeholder="Nome, responsável ou e-mail"
+              /></label>
               <div id="limits"></div>
             </section>
           </div>
@@ -124,8 +157,10 @@
       </section>
     </main>
     <script src="/config.js"></script>
+    <script src="/portal/dialog.js"></script>
     <script src="/acesso.js"></script>
     <script src="/portal/sections.js"></script>
+    <script src="/charts.bundle.js"></script>
     <script src="/dashboard/admin.js"></script>
   </body>
 </html>

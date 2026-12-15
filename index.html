@@ -18,20 +18,46 @@
         <aside class="login-brand">
           <img src="/rubi.svg" alt="" /><span>Vermittler</span>
           <div class="login-copy">
-            <span class="eyebrow">SEU ESPAÇO DE TRABALHO</span>
             <h2>Mais clareza para cada atendimento.</h2>
-            <p>Uma visão organizada dos documentos, clientes e simulações da sua equipe.</p>
+            <p>
+              Uma visão organizada dos documentos, clientes e simulações da sua
+              equipe.
+            </p>
             <div class="login-features" aria-label="Recursos do portal">
-              <div><span aria-hidden="true">▤</span><div><strong>Documentos em um só lugar</strong><small>Encontre rapidamente o que precisa.</small></div></div>
-              <div><span aria-hidden="true">↗</span><div><strong>Acompanhe sua carteira</strong><small>Tenha contexto em cada atendimento.</small></div></div>
-              <div><span aria-hidden="true">◇</span><div><strong>Trabalho em equipe</strong><small>Acompanhe a atividade e o andamento dos clientes.</small></div></div>
+              <div>
+                <span aria-hidden="true">▤</span>
+                <div>
+                  <strong>Documentos em um só lugar</strong
+                  ><small>Encontre rapidamente o que precisa.</small>
+                </div>
+              </div>
+              <div>
+                <span aria-hidden="true">↗</span>
+                <div>
+                  <strong>Acompanhe sua carteira</strong
+                  ><small>Tenha contexto em cada atendimento.</small>
+                </div>
+              </div>
+              <div>
+                <span aria-hidden="true">◇</span>
+                <div>
+                  <strong>Trabalho em equipe</strong
+                  ><small
+                    >Acompanhe a atividade e o andamento dos clientes.</small
+                  >
+                </div>
+              </div>
             </div>
           </div>
         </aside>
         <div class="login-form">
-          <div class="form-brand"><img src="/rubi.svg" alt="" /><strong>Vermittler</strong></div>
+          <div class="form-brand">
+            <img src="/rubi.svg" alt="" /><strong>Vermittler</strong>
+          </div>
           <h1>Acesso à equipe</h1>
-          <p class="form-description">Entre com suas credenciais para acessar seu espaço de trabalho.</p>
+          <p class="form-description">
+            Entre com suas credenciais para acessar seu espaço de trabalho.
+          </p>
           <form id="login">
             <label
               >E-mail<input
@@ -49,6 +75,7 @@
                 required /></label
             ><button>Entrar</button>
           </form>
+          <div id="entryStatus"></div>
           <nav class="access-nav">
             <a href="/recuperar/">Esqueceu a senha?</a>
           </nav>
@@ -57,71 +84,151 @@
       <section id="desk" hidden>
         <nav id="workspaceNav" class="sidebar" aria-label="Seções da empresa">
           <div class="nav-brand">
-            <div class="nav-brand-icon"><img id="tenantLogo" hidden alt="" /><img class="tenant-fallback" src="/rubi.svg" alt="" /></div>
-            <div><strong id="tenantName"></strong><small>Espaço de trabalho</small></div>
+            <div class="nav-brand-icon">
+              <img id="tenantLogo" hidden alt="" /><img
+                class="tenant-fallback"
+                src="/rubi.svg"
+                alt=""
+              />
+            </div>
+            <div>
+              <strong id="tenantName"></strong><small>Espaço de trabalho</small>
+            </div>
+            <button
+              type="button"
+              class="nav-toggle"
+              aria-expanded="false"
+              aria-controls="navItems"
+            >
+              Menu
+            </button>
           </div>
-          <span class="nav-heading">ESPAÇO DE TRABALHO</span>
-          <label>Categoria<select id="workflowCategory"></select></label>
-          <button type="button" data-view="documentsView">Documentos</button>
-          <button type="button" data-view="activityView">
-            Atividade e clientes
-          </button>
-          <button
-            type="button"
-            data-view="employeesView"
-            id="employeeTab"
-            hidden
-          >
-            Funcionários
-          </button>
-          <button type="button" data-view="profileView">Meu perfil</button>
-          <div class="nav-bottom"><span>VERMITTLER</span><button hidden id="exit" type="button">Sair da conta</button></div>
+          <div id="navItems" class="nav-items">
+            <span class="nav-heading">Atendimento</span>
+            <button type="button" data-view="documentsView">Visão geral</button>
+            <button type="button" data-view="wikiView">Documentos</button>
+            <button type="button" data-view="clientsView">
+              Carteira de clientes
+            </button>
+            <button type="button" data-view="activityView">
+              Atividade
+            </button>
+            <span class="nav-heading">Conta</span>
+            <button
+              type="button"
+              data-view="employeesView"
+              id="employeeTab"
+              hidden
+            >
+              Funcionários
+            </button>
+            <button type="button" data-view="profileView">Meu perfil</button>
+            <div class="nav-bottom">
+              <strong id="accountName"></strong><small id="profile"></small
+              ><button hidden id="exit" type="button">Sair da conta</button>
+            </div>
+          </div>
         </nav>
         <div class="workspace-content">
+          <div class="workspace-topline">
+            <div>
+              <span>Atendimento</span><span aria-hidden="true">/</span
+              ><strong id="currentSection">Visão geral</strong>
+            </div>
+            <button id="reload" class="secondary" type="button">
+              Atualizar
+            </button>
+          </div>
           <section id="documentsView">
-            <div id="overviewArea"><div class="workspace-topline"><div><span>Atendimento</span><span aria-hidden="true">›</span><strong>Carteira</strong></div><button id="reload" type="button" aria-label="Atualizar carteira" title="Atualizar carteira"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M19 12a7 7 0 1 1-2-5l3 3"/></svg></button></div>
             <div class="title">
               <div>
-                <img
-                  hidden
-                  id="avatar"
-                  width="48"
-                  height="48"
-                  alt="Foto de perfil"
-                /><small id="profile"></small>
-                <h1>Carteira de clientes</h1>
+                <h1>Visão geral</h1>
+                <p>Clientes, documentos e distribuição dos atendimentos.</p>
+              </div>
+              <button id="openWiki" type="button">Abrir carteira →</button>
+            </div>
+            <div id="overviewArea"></div>
+          </section>
+          <section id="clientsView" hidden><div class="title"><h1>Carteira de clientes</h1></div>
+            <section class="panel"><div class="filter-bar"><label>Pesquisar cliente<input type="search" id="clientQuery" placeholder="Nome, CPF, matrícula ou responsável"></label>
+            <label>Atendimento<select id="clientAssignment"><option value="">Todos os clientes</option><option value="vendedor">Sem atendente</option><option value="digitador">Sem operacional</option></select></label></div>
+            <p id="clientCount" class="result-count" role="status"></p><div id="clientDirectory" class="table-scroll"></div></section>
+          </section>
+          <section id="wikiView" hidden>
+            <div class="title">
+              <div>
+                <h1>Documentos</h1>
+                <p>
+                  Consulte a identificação, os valores e os contratos de cada
+                  documento.
+                </p>
               </div>
             </div>
-            <div class="metrics" id="metrics"></div>
-            <div class="wiki-launch"><div><h2>Carteira de clientes</h2><p>Consulte os documentos e acompanhe cada atendimento.</p></div><button type="button" id="openWiki">Abrir carteira <span aria-hidden="true">→</span></button></div></div>
-            <div id="wikiView" class="wiki-view" hidden>
-            <aside class="wiki-sidebar" aria-label="Pesquisa de clientes">
-            <button type="button" class="wiki-back" id="backOverview">← Visão geral</button>
-            <div class="wiki-heading"><strong>Clientes</strong><span>CARTEIRA</span></div>
-            <div class="portfolio-panel">
-            <label
-              >Pesquisar na carteira<input
-                id="query"
-                type="search"
-                placeholder="Cliente, CPF, matrícula, banco, contrato ou responsável"
-            /></label>
-            <div class="wiki-filters" aria-label="Filtros da carteira">
-              <select id="category" hidden aria-label="Tipo de documento"><option value="">Todos os documentos</option></select>
-              <select id="assignment" hidden aria-label="Atendimento"><option value="">Todos os clientes</option><option value="vendedor">Sem atendente</option><option value="digitador">Sem operacional</option></select>
-              <div id="categoryFilters" class="wiki-chips" aria-label="Filtrar por documento"></div>
-              <div id="assignmentFilters" class="wiki-chips" aria-label="Filtrar por atendimento"></div>
-              <button type="button" class="secondary" id="clearSearch">Limpar filtros</button>
-            </div>
-            <p id="matches" role="status"></p>
-            <ul id="docs"></ul>
-            </div>
-            </aside>
-            <div class="wiki-content"><div id="wikiEmpty" class="wiki-empty"><span aria-hidden="true">▤</span><h2>Selecione um cliente</h2><p>Pesquise na barra lateral e escolha um documento para consultar.</p></div><article id="card" hidden></article></div>
+            <div class="wiki-view">
+              <aside class="wiki-sidebar" aria-label="Pesquisa de clientes">
+                <div class="wiki-heading"><h2>Localizar cliente</h2></div>
+                <div class="portfolio-panel">
+                  <label
+                    >Pesquisar documentos<input
+                      id="query"
+                      type="search"
+                      placeholder="Nome, CPF ou contrato"
+                  /></label>
+                  <div class="wiki-filters" aria-label="Filtros da carteira">
+                    <select id="category" hidden aria-label="Tipo de documento">
+                      <option value="">Todos os documentos</option>
+                    </select>
+                    <select id="assignment" hidden aria-label="Atendimento">
+                      <option value="">Todos os clientes</option>
+                      <option value="vendedor">Sem atendente</option>
+                      <option value="digitador">Sem operacional</option>
+                    </select>
+                    <label>Estado do cliente<select id="stageFilter"><option value="">Todos os estados</option></select></label>
+                    <span class="filter-title">Tipo de documento</span>
+                    <div
+                      id="categoryFilters"
+                      role="group"
+                      class="wiki-chips"
+                      aria-label="Filtrar por documento"
+                    ></div>
+                    <span class="filter-title">Atendimento</span>
+                    <div
+                      id="assignmentFilters"
+                      role="group"
+                      class="wiki-chips"
+                      aria-label="Filtrar por atendimento"
+                    ></div>
+                    <button type="button" class="secondary" id="clearSearch">
+                      Limpar filtros
+                    </button>
+                  </div>
+                  <p id="matches" role="status"></p>
+                  <ul id="docs"></ul>
+                </div>
+              </aside>
+              <div class="wiki-content">
+                <button type="button" class="secondary" id="backToResults">
+                  ← Lista de clientes
+                </button>
+                <div id="wikiEmpty" class="wiki-empty">
+                  <span aria-hidden="true">▤</span>
+                  <h2>Selecione um cliente</h2>
+                  <p>
+                    Pesquise na barra lateral e escolha um documento para
+                    consultar.
+                  </p>
+                </div>
+                <article id="card" hidden></article>
+              </div>
             </div>
           </section>
           <section id="profileView" hidden>
-            <h1>Meu perfil</h1>
-            <form id="profileForm">
+            <div class="title"><h1>Meu perfil</h1></div>
+            <form id="profileForm" class="panel">
+              <div class="profile-header">
+                <img id="avatar" alt="Foto de perfil" hidden />
+                <h2>Dados da conta</h2>
+              </div>
               <label>Nome<input name="name" required /></label>
               <label>E-mail<input name="login" type="email" required /></label
               ><label
@@ -138,31 +245,20 @@
             </form>
           </section>
           <section id="activityView" hidden>
-            <h1>Atividade e clientes</h1>
+            <h1>Atividade</h1>
+            <div class="filter-bar">
+              <label
+                >Categoria de atividade<select id="workflowCategory"></select
+              ></label>
+            </div>
             <div id="activityReport"></div>
           </section>
           <section id="employeesView" hidden>
-            <h1>Funcionários</h1>
-            <form id="employeeInvite">
-              <label
-                >Perfil do convite<select name="role">
-                  <option value="vendedor">Atendente</option>
-                  <option value="digitador">Operacional</option>
-                </select></label
-              ><button>Gerar convite de funcionário</button>
-            </form>
-            <div hidden id="inviteOutput">
-              <label
-                >Link de uso único · válido por 24 horas<input
-                  id="employeeUrl"
-                  readonly /></label
-              ><button class="secondary" id="copyEmployee">Copiar link</button>
-            </div>
-            <div id="employees"></div>
-            <details id="team" hidden>
-              <summary>Criar usuário da equipe</summary>
-              <form id="users"></form>
-            </details>
+            <div class="title"><h1>Funcionários</h1><div class="actions"><button class="secondary" id="team" type="button" data-panel="createEmployee">Criar conta</button><button id="inviteEmployee" type="button" data-panel="invitePanel" data-title="Convidar funcionário">Convidar funcionário</button></div></div>
+            <div id="invitePanel" hidden><form id="employeeInvite"><label>Perfil do convite<select name="role"><option value="vendedor">Atendente</option><option value="digitador">Operacional</option></select></label><button>Gerar link de convite</button></form>
+            <div hidden id="inviteOutput"><label>Link de uso único · válido por 24 horas<input id="employeeUrl" readonly></label><button class="secondary" id="copyEmployee">Copiar link</button></div></div>
+            <div id="createEmployee" hidden><form id="users"></form></div>
+            <section class="panel"><div class="panel-heading"><h2>Equipe</h2><span id="seatCount"></span></div><div class="filter-bar"><label>Pesquisar funcionário<input type="search" id="staffQuery" placeholder="Nome ou e-mail"></label><label>Perfil<select id="staffRole"><option value="">Todos os perfis</option><option value="vendedor">Atendente</option><option value="digitador">Operacional</option></select></label></div><p class="result-count" role="status" id="staffCount"></p><div id="employees" class="table-scroll"></div></section>
           </section>
         </div>
       </section>
@@ -193,6 +289,8 @@
     <script src="./config.js"></script>
     <script src="/portal/sections.js"></script>
     <script src="/charts.bundle.js"></script>
+    <script src="/portal/dialog.js"></script>
+    <script src="/portal/documents.js"></script>
     <script src="./app.js"></script>
     <script src="/portal/workspace.js"></script>
   </body>

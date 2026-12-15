@@ -33,37 +33,34 @@ function drawAdminCharts() {
     charts.id = "adminCharts";
     el("totals").insertAdjacentElement("afterend", charts);
   }
-  function chart(title, description, rows) {
-    const card = node("section", undefined, "admin-chart");
-    const heading = node("div", undefined, "admin-chart-heading");
-    heading.append(node("h2", title), node("p", description));
-    const graph = node("div", undefined, "admin-bars");
-    const max = Math.max(1, ...rows.map((row) => row[1]));
-    for (const [label, value] of rows) {
-      const item = node("div", undefined, "admin-bar-item");
-      const bar = node("span", undefined, "admin-bar");
-      const fill = node("span");
-      fill.style.height = (value / max * 100) + "%";
-      bar.append(fill);
-      item.append(node("strong", number.format(value)), bar, node("small", label));
-      graph.append(item);
-    }
-    card.append(heading, graph);
-    return card;
-  }
   const enabled = report.users.filter((u) => !u.disabled && !u.companyDisabled);
-  charts.replaceChildren(
-    chart("Acesso dos usuários", "Distribuição atual por estado", [
-      ["Online", report.users.filter((u) => online(u) && !u.disabled && !u.companyDisabled).length],
-      ["Com sessão", enabled.filter((u) => u.session && !online(u)).length],
+  window.renderAdminCharts(
+    charts,
+    [
+      [
+        "Online",
+        report.users.filter(
+          (u) => online(u) && !u.disabled && !u.companyDisabled,
+        ).length,
+      ],
+      [
+        "Sessão sem atividade recente",
+        enabled.filter((u) => u.session && !online(u)).length,
+      ],
       ["Sem sessão", enabled.filter((u) => !u.session).length],
       ["Desativados", report.users.length - enabled.length],
-    ]),
-    chart("Documentos e atividade", "Totais informados no relatório", [
-      ["Armazenados", report.companies.reduce((sum, c) => sum + c.documents, 0)],
-      ["Abertos · 30 dias", report.companies.reduce((sum, c) => sum + c.openedDocuments, 0)],
-      ["Convidados", report.guests.opens],
-    ]),
+    ],
+    [
+      [
+        "Armazenados",
+        report.companies.reduce((sum, c) => sum + c.documents, 0),
+      ],
+      [
+        "Abertos · 30 dias",
+        report.companies.reduce((sum, c) => sum + c.openedDocuments, 0),
+      ],
+      ["Aberturas como convidado", report.guests.opens],
+    ],
   );
 }
 function drawOverview() {
@@ -77,7 +74,6 @@ function drawOverview() {
   if (companyNames.has(selected)) companyFilter.value = selected;
   const documents = report.companies.reduce((sum, c) => sum + c.documents, 0);
   const metrics = [
-    ["Instalações convidadas",report.guests.installs],["PDFs abertos como convidado",report.guests.opens],["Horas em modo convidado",Math.round(report.guests.seconds/360)/10],
     ["Empresas", report.companies.length],
     ["Usuários", report.users.length],
     ["PDFs armazenados", documents],
@@ -88,6 +84,17 @@ function drawOverview() {
       const card = node("div");
       card.append(node("small", label), node("strong", number.format(value)));
       return card;
+    }),
+  );
+  el("guests").replaceChildren(
+    ...[
+      ["Instalações", report.guests.installs],
+      ["Aberturas de PDF", report.guests.opens],
+      ["Horas de uso", Math.round(report.guests.seconds / 360) / 10],
+    ].map(([label, value]) => {
+      const cell = node("div");
+      cell.append(node("dt", label), node("dd", number.format(value)));
+      return cell;
     }),
   );
   drawAdminCharts();
@@ -171,7 +178,10 @@ function drawAccounts() {
       ).includes(needle) &&
       (!filter ||
         (filter === "session" && u.session) ||
-        (filter === "online" && online(u)) ||
+        (filter === "online" &&
+          !u.disabled &&
+          !u.companyDisabled &&
+          online(u)) ||
         (filter === "disabled" && (u.disabled || u.companyDisabled)))
     );
   });
@@ -309,13 +319,19 @@ window.addEventListener("admin-session", () => {
   companyNames.clear();
   for (const id of [
     "totals",
+    "guests",
     "accounts",
     "companies",
     "subscriptions",
     "limits",
   ])
     el(id).replaceChildren();
-  el("search").value = el("filter").value = "";
+  el("search").value =
+    el("filter").value =
+    el("planSearch").value =
+    el("limitSearch").value =
+      "";
+  if (el("adminCharts")) window.clearPortalComponent(el("adminCharts"));
   el("companyFilter").replaceChildren(new Option("Todas as empresas", ""));
   el("updated").textContent = "Carregando indicadores…";
   showAdmin("adminCustomers");
@@ -361,6 +377,7 @@ function companyPanels() {
       el(id).append(node("p", "Nenhuma empresa cadastrada."));
   }
   for (const c of report.companies) {
+    const terms = searchText([c.name, c.owner, c.login].join(" "));
     const save = async (operation, fields = {}) => {
       await post("admin/company", {
         tenant: c.id,
@@ -401,6 +418,7 @@ function companyPanels() {
           await save("revoke");
       }),
     );
+    sub.dataset.terms = terms;
     el("subscriptions").append(sub);
     const limit = node("article", undefined, "manage-card"),
       companyName = settingsInput("Nome da empresa", "text", c.name),
@@ -431,8 +449,11 @@ function companyPanels() {
       unlimited.field,
       companyAction("Salvar limites", async () => {
         if (
+          !companyName.input.value.trim() ||
           !storage.input.value ||
-          (!unlimited.input.checked && !seats.input.value)
+          !storage.input.reportValidity() ||
+          (!unlimited.input.checked &&
+            (!seats.input.value || !seats.input.reportValidity()))
         )
           throw Error("Preencha os limites.");
         await save("limits", {
@@ -442,11 +463,33 @@ function companyPanels() {
         });
       }),
     );
+    limit.dataset.terms = terms;
     el("limits").append(limit);
   }
+  for (const [field, list] of [
+    ["planSearch", "subscriptions"],
+    ["limitSearch", "limits"],
+  ]) {
+    const input = el(field),
+      root = el(list);
+    const note = node(
+      "p",
+      "Nenhuma empresa corresponde à busca.",
+      "empty-note",
+    );
+    note.setAttribute("role", "status");
+    root.append(note);
+    function filterCompanies() {
+      let found = 0;
+      for (const card of root.querySelectorAll("[data-terms]")) {
+        card.hidden = !card.dataset.terms.includes(
+          searchText(input.value.trim()),
+        );
+        if (!card.hidden) found++;
+      }
+      note.hidden = found > 0 || !report.companies.length;
+    }
+    input.oninput = filterCompanies;
+    filterCompanies();
+  }
 }
-
-// Mantém o controle identificável por leitores de tela.
-el("refresh").textContent = "↻";
-el("refresh").setAttribute("aria-label", "Atualizar painel");
-el("refresh").title = "Atualizar painel";
