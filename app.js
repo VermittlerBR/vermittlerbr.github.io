@@ -16,8 +16,10 @@ const roleName = {
 function leave(message = "") {
   closePanel();
   window.dispatchEvent(new Event("workspace-logout"));
+  // Uma aba antiga não pode apagar a sessão mais nova aberta pelo Lightweight.
+  if (session?.token === JSON.parse(localStorage.getItem(key) || "null")?.token)
+    localStorage.removeItem(key);
   session = null;
-  localStorage.removeItem(key);
   el("desk").hidden = el("exit").hidden = true;
   el("entry").hidden = false;
   ++refreshRequest;
@@ -35,7 +37,9 @@ function leave(message = "") {
   el("login").elements.login.focus();
 }
 window.addEventListener("storage", (event) => {
-  if (event.key === key && session && !event.newValue) leave();
+  if (event.key !== key || !session) return;
+  if (!event.newValue) leave();
+  else if (JSON.parse(event.newValue).token !== session.token) location.reload();
 });
 function report(e) {
   panelNotice(e.message);

@@ -66,7 +66,7 @@ function bankIcon(item) {
 function remaining(item) {
   const parts = String(item.Parcela || "").match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
   if (!parts || !+parts[2] || +parts[1] > +parts[2])
-    return "Prazo não informado";
+    return document.createTextNode("Prazo não informado");
   const left = +parts[2] - +parts[1];
   const raw = item["Valor da parcela"] ?? item.Valor;
   const amount =
@@ -78,10 +78,13 @@ function remaining(item) {
             .replace(",", ".")
             .replace("−", "-") || NaN,
         );
-  const count = left + (left === 1 ? " parcela" : " parcelas");
-  return Number.isFinite(amount)
-    ? count + " · " + money((Math.round(amount * 100) * left) / 100)
-    : count;
+  const result = document.createDocumentFragment();
+  if (Number.isFinite(amount))
+    result.append(node("strong",money((Math.round(amount * 100) * left) / 100)));
+  const paid = +parts[1] + "/" + +parts[2] + (+parts[1] === 1 ? " paga" : " pagas");
+  const pending = left + (left === 1 ? " restante" : " restantes");
+  result.append(node("small",paid + " · " + pending));
+  return result;
 }
 function contractsPanel(items) {
   const root = node("div", null, "contracts-panel");
@@ -139,7 +142,7 @@ function contractsPanel(items) {
             item["Valor da parcela"] ?? item.Valor,
             true,
           );
-          row.insertCell().textContent = remaining(item);
+          row.insertCell().append(remaining(item));
         } else
           for (const key of columns) {
             const cell = row.insertCell();

@@ -77,7 +77,9 @@ dialog.pdf-reader { width:min(1100px,96vw); max-height:96dvh; }
 .contract-bank,.contract-bank:hover { display:inline-grid; place-items:center; vertical-align:middle; width:38px; height:38px; padding:4px; background:white; margin-right:6px; cursor:help; }
 .contract-bank img { width:30px; height:30px; object-fit:contain; }
 .basic-contracts td:nth-child(2) { font-weight:600; white-space:nowrap; }
-.basic-contracts td:last-child { color:#ffbac8; }
+.basic-contracts td:last-child { color:var(--ink); }
+.basic-contracts td:last-child strong { font-weight:600; }
+.basic-contracts td:last-child small { color:#c3c7d1; margin-top:2px; line-height:1.4; }
 .contract-note,.bank-info:not(:empty) { margin-top:14px; }
 @media(max-width:510px) {
  .contracts-panel :is(td,th) { padding:8px 4px; font-size:12px; }
