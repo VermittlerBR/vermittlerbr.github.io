@@ -277,3 +277,19 @@ body:has(dialog[open]) { overflow:hidden; }
   .activity-placeholder i:nth-child(n+3) { grid-column:1/-1; }
 }
 #activityReport .activity-volume { margin:0; }
+
+/* Janelas ancoradas à área visível, inclusive quando a página está rolada. */
+dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex; flex-direction:column; overflow:hidden; }
+.portal-dialog .dialog-head { flex:none; }
+.portal-dialog .dialog-body { overflow:auto; min-height:0; overscroll-behavior:contain; }
+@media (forced-colors:none) {
+  * { scrollbar-width:thin; scrollbar-color:#666170 transparent; }
+  @supports selector(::-webkit-scrollbar) {
+    * { scrollbar-width:auto; scrollbar-color:auto; }
+    ::-webkit-scrollbar { width:8px; height:8px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:#666170; background-clip:padding-box; border:1px solid transparent; border-radius:10px; }
+    ::-webkit-scrollbar-thumb:hover { background-color:#aa687c; }
+    ::-webkit-scrollbar-thumb:active { background-color:var(--accent); }
+  }
+}

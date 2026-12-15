@@ -63,11 +63,9 @@ function bankIcon(item) {
       label);
   return icon;
 }
-function remaining(item) {
-  const parts = String(item.Parcela || "").match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
-  if (!parts || !+parts[2] || +parts[1] > +parts[2])
-    return document.createTextNode("Prazo não informado");
-  const left = +parts[2] - +parts[1];
+function installmentInfo(item) {
+  const parts = String(item.Parcela ?? "").match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+  const valid = parts && +parts[2] > 0 && +parts[1] <= +parts[2];
   const raw = item["Valor da parcela"] ?? item.Valor;
   const amount =
     typeof raw === "number"
@@ -78,13 +76,51 @@ function remaining(item) {
             .replace(",", ".")
             .replace("−", "-") || NaN,
         );
+  return {
+    paid: valid ? +parts[1] : null,
+    total: valid ? +parts[2] : null,
+    left: valid ? +parts[2] - +parts[1] : null,
+    cents: Number.isFinite(amount) ? Math.round(amount * 100) : null,
+  };
+}
+function paidCell({ paid, total }) {
+  const area = node("div", null, "paid-count");
+  if (total === null) {
+    area.textContent = "—";
+    area.title = "Prazo não informado";
+    return area;
+  }
+  const progress = node("progress");
+  progress.max = total;
+  progress.value = paid;
+  progress.setAttribute(
+    "aria-label",
+    paid + " de " + total + " parcelas pagas",
+  );
+  area.append(node("strong", paid + "/" + total), progress);
+  return area;
+}
+function remaining({ left, cents }) {
+  if (left === null) return document.createTextNode("Prazo não informado");
   const result = document.createDocumentFragment();
-  if (Number.isFinite(amount))
-    result.append(node("strong",money((Math.round(amount * 100) * left) / 100)));
-  const paid = +parts[1] + "/" + +parts[2] + (+parts[1] === 1 ? " paga" : " pagas");
-  const pending = left + (left === 1 ? " restante" : " restantes");
-  result.append(node("small",paid + " · " + pending));
+  if (cents !== null)
+    result.append(node("strong", money((cents * left) / 100)));
+  result.append(
+    node("small", left + (left === 1 ? " restante" : " restantes")),
+  );
   return result;
+}
+function sortedContracts(rows, order) {
+  const entries = rows.map((item) => ({ item, info: installmentInfo(item) }));
+  if (!order) return entries;
+  const [key, direction] = order.split("-");
+  return entries.sort((a, b) => {
+    const x = a.info[key],
+      y = b.info[key];
+    if (x === null || y === null)
+      return Number(x === null) - Number(y === null);
+    return direction === "asc" ? x - y : y - x;
+  });
 }
 function contractsPanel(items) {
   const root = node("div", null, "contracts-panel");
@@ -97,6 +133,19 @@ function contractsPanel(items) {
   toggle.type = "checkbox";
   toggle.setAttribute("role", "switch");
   label.prepend(toggle);
+  const toolbar = node("div", null, "contract-tools");
+  const sortLabel = node("label", "Ordenar por"),
+    sort = node("select");
+  for (const [value, text] of [
+    ["", "Ordem do documento"],
+    ["cents-desc", "Maior valor da parcela"],
+    ["cents-asc", "Menor valor da parcela"],
+    ["left-asc", "Menos parcelas restantes"],
+    ["left-desc", "Mais parcelas restantes"],
+  ])
+    sort.add(new Option(text, value));
+  sortLabel.append(sort);
+  toolbar.append(sortLabel, label);
   const bankInfo = node("p", "", "bank-info"),
     content = node("div", null, "contract-groups");
   bankInfo.setAttribute("role", "status");
@@ -127,13 +176,16 @@ function contractsPanel(items) {
       if (!rows.length) continue;
       const basic = !toggle.checked && title !== "Outras rubricas";
       const columns = basic
-        ? ["Banco", "Parcela", "A pagar"]
+        ? ["Banco", "Parcela", "Parcelas pagas", "A pagar"]
         : [...new Set(rows.flatMap(Object.keys))];
       const scroll = node("div", null, "table-scroll"),
         table = dataTable(columns, title);
       scroll.tabIndex = 0;
       if (basic) table.className = "basic-contracts";
-      for (const item of rows) {
+      for (const { item, info } of sortedContracts(
+        rows,
+        title === "Outras rubricas" ? "" : sort.value,
+      )) {
         const row = table.tBodies[0].insertRow();
         if (basic) {
           row.insertCell().append(bankIcon(item));
@@ -142,12 +194,18 @@ function contractsPanel(items) {
             item["Valor da parcela"] ?? item.Valor,
             true,
           );
-          row.insertCell().append(remaining(item));
+          row.insertCell().append(paidCell(info));
+          row.insertCell().append(remaining(info));
         } else
           for (const key of columns) {
             const cell = row.insertCell();
             if (key === "Banco" || (key === "Rubrica" && !item.Banco))
               cell.append(bankIcon(item));
+            if (key === "Parcela" && info.total !== null) {
+              cell.append(paidCell(info));
+              cell.title = String(item[key]);
+              continue;
+            }
             cell.append(
               document.createTextNode(
                 displayValue(
@@ -163,8 +221,11 @@ function contractsPanel(items) {
       content.append(node("h3", title + " (" + rows.length + ")"), scroll);
     }
   }
-  toggle.onchange = draw;
-  root.append(label, bankInfo, content);
+  sort.onchange = toggle.onchange = () => {
+    draw();
+    root.closest(".dialog-body")?.scrollTo(0, 0);
+  };
+  root.append(toolbar, bankInfo, content);
   if (groups.get("Contratos").length || groups.get("Cartões").length)
     root.append(
       node(
@@ -173,7 +234,7 @@ function contractsPanel(items) {
         "contract-note",
       ),
     );
-  else label.hidden = true;
+  else toolbar.hidden = true;
   draw();
   return root;
 }
