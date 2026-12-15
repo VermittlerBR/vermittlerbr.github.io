@@ -300,9 +300,9 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 .storage-row strong { color:var(--ink); font-size:14px; }
 .storage-row p,.storage-row small { display:block; font-size:13px; margin:5px 0 0; line-height:1.55; font-weight:400; }
 .storage-on { background:#1a3837; color:#8bdacc; padding:5px 9px; font-size:12px; white-space:nowrap; border-radius:20px; }
-#keepLatest { appearance:none; width:42px; height:24px; min-height:0; flex:none; border:1px solid #717681; border-radius:20px; background:#393e49; padding:3px; cursor:pointer; }
-#keepLatest:checked { background:#963753; border-color:#d77a97; }
-#keepLatest::before { content:""; display:block; width:16px; height:16px; border-radius:50%; background:white; }
-#keepLatest:checked::before { transform:translateX(18px); }
-#keepLatest:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
-@media(forced-colors:active) { #keepLatest { appearance:auto; } #keepLatest::before { display:none; } }
+:is(#keepLatest,#redundancy) { appearance:none; width:42px; height:24px; min-height:0; flex:none; border:1px solid #717681; border-radius:20px; background:#393e49; padding:3px; cursor:pointer; }
+:is(#keepLatest,#redundancy):checked { background:#963753; border-color:#d77a97; }
+:is(#keepLatest,#redundancy)::before { content:""; display:block; width:16px; height:16px; border-radius:50%; background:white; }
+:is(#keepLatest,#redundancy):checked::before { transform:translateX(18px); }
+:is(#keepLatest,#redundancy):focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
+@media(forced-colors:active) { :is(#keepLatest,#redundancy) { appearance:auto; } :is(#keepLatest,#redundancy)::before { display:none; } }

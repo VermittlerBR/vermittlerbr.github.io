@@ -190,6 +190,15 @@
             </section>
             <section id="adminLimits" hidden>
               <h1>Empresas e limites</h1>
+              <form id="retentionForm" class="manage-card">
+                <h2>Proteção dos documentos</h2>
+                <p id="retentionStats"></p>
+                <label>Prazo de exclusão em dias para todas as empresas
+                  <input id="retentionDays" type="number" min="7" max="3650" required>
+                </label>
+                <p>O prazo conta desde a identificação de cada arquivo. Alterações também afetam exclusões pendentes. Mínimo de 7 dias.</p>
+                <button>Salvar prazo</button>
+              </form>
               <label class="company-search"
                 >Buscar empresa<input
                   type="search"

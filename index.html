@@ -230,13 +230,13 @@
               <div class="storage-row">
                 <div><strong>Check de redundância</strong>
                   <p>Compara cópias emitidas com menos de 30 minutos de diferença. Se o conteúdo e a ficha coincidirem, mantém a mais recente.</p></div>
-                <span class="storage-on">Sempre ativo</span>
+                <input type="checkbox" role="switch" id="redundancy" aria-label="Check de redundância">
               </div>
               <label class="storage-row"><span><strong>Deletar documentos antigos</strong>
-                <small>Nos próximos envios, mantém a emissão mais recente de cada tipo de documento por CPF e matrícula. A exclusão no servidor é permanente.</small></span>
+                <small>Inclui arquivos já enviados e mantém a emissão mais recente de cada tipo de documento por CPF e matrícula. A exclusão no servidor é permanente.</small></span>
                 <input id="keepLatest" type="checkbox" role="switch" aria-label="Deletar documentos antigos" />
               </label>
-              <small id="storageResult" role="status"></small>
+              <p id="retentionSummary"></p><small id="storageResult" role="status"></small>
             </section>
             <form id="profileForm" class="panel">
               <div class="profile-header">

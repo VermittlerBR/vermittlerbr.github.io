@@ -140,6 +140,7 @@ const stageKey = clientId => flowClients.has(clientId) ? flowClients.get(clientI
 function drawDirectory() {
   const map = new Map();
   for (const doc of docs) {
+    if (profile?.role==="vendedor" && !doc.mine) continue;
     if (!map.has(doc.client)) map.set(doc.client, []);
     map.get(doc.client).push(doc);
   }

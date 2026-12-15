@@ -495,6 +495,8 @@ async function refresh() {
   el("profileForm").elements.login.value = me.email;
   el("storagePolicy").hidden = !me.storage;
   if (me.storage) {
+    el("redundancy").checked = me.storage.redundancy;
+    showRetention(me.storage);
     el("keepLatest").checked = !!me.storage.keepLatest;
     el("storageResult").textContent = "";
     const mb = n => (n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2});
@@ -519,9 +521,26 @@ async function connect(data) {
 }
 el("entryStatus").append(el("status"));
 form("login", async (data) => connect(await api("login", data)));
+function showRetention(s) {
+  el("retentionSummary").textContent = s.removed+" duplicatas removidas · "+s.saved.toLocaleString("pt-BR")+" bytes economizados · "+s.pending+" exclusões pendentes. Prazo mínimo de "+s.days+" dias.";
+}
+el("redundancy").onchange = async ({target})=>{
+  const redundancy=target.checked;
+  if (!redundancy && !confirm("Desativar a verificação não é recomendado. Cópias repetidas ocuparão espaço e podem esgotar a cota da empresa. Os agendamentos por redundância serão cancelados. Desativar mesmo assim?")) {
+    target.checked=true;
+    return;
+  }
+  target.disabled=true;
+  try {
+    const result=await api("storage-policy",{redundancy});
+    showRetention(result);
+    el("storageResult").textContent=redundancy?"Verificação ativada para documentos novos e existentes.":"Verificação desativada. A regra de documentos antigos é independente.";
+  } catch(e) {target.checked=!redundancy; report(e);}
+  finally {target.disabled=false;}
+};
 el("keepLatest").onchange = async (event) => {
   const input = event.target, keepLatest = input.checked, current = profile;
-  if (keepLatest && !confirm("Ativar exclusão permanente de documentos antigos da empresa? Nos próximos envios, apenas a emissão mais recente de cada tipo por CPF e matrícula será mantida.")) {
+  if (keepLatest && !confirm("Ativar exclusão permanente de documentos antigos da empresa? A regra inclui os documentos já enviados e apenas a emissão mais recente de cada tipo por CPF e matrícula será mantida.")) {
     input.checked = false;
     return;
   }
@@ -531,6 +550,7 @@ el("keepLatest").onchange = async (event) => {
     if (current === profile) {
       current.storage.keepLatest = result.keepLatest;
       input.checked = result.keepLatest;
+      showRetention(result);
       el("storageResult").textContent = result.keepLatest ? "Exclusão de versões antigas ativada." : "Versões diferentes serão mantidas.";
     }
   } catch (e) {

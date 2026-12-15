@@ -305,6 +305,13 @@ function drawAccounts() {
     ),
   );
 }
+el("retentionForm").onsubmit=async e=>{
+  e.preventDefault();
+  const days=el("retentionDays").valueAsNumber;
+  if (days<report.retention.days && !confirm("Reduzir o prazo também antecipa as exclusões pendentes. Confirmar?")) return;
+  try {await post("admin/retention",{days}); await refresh(); statusText("Prazo de exclusão atualizado.");}
+  catch(error){statusText(error.message);}
+};
 let latest = 0;
 async function refresh() {
   const request = ++latest,
@@ -314,6 +321,11 @@ async function refresh() {
     const data = await post("admin/overview");
     if (!adminToken || token !== adminToken || request !== latest) return;
     report = data;
+    const r=data.retention;
+    if (r) {
+      el("retentionDays").value=r.days;
+      el("retentionStats").textContent=r.removed+" duplicatas removidas · "+r.saved.toLocaleString("pt-BR")+" bytes economizados · "+r.pending+" exclusões pendentes";
+    }
     drawOverview();
   } catch (error) {
     if (request === latest) statusText(error.message);
