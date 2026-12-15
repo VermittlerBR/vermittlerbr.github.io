@@ -490,6 +490,7 @@ async function refresh() {
   el("profileForm").elements.name.value = me.name;
   el("profileForm").elements.login.value = me.email;
   el("team").hidden = me.role !== "dono";
+  el("boot").hidden = true;
   el("desk").hidden = el("exit").hidden = false;
   el("entry").hidden = true;
   el("desk").after(el("status"));
@@ -598,6 +599,7 @@ async function start() {
   }
 }
 start().catch(report).finally(() => {
+  el("boot").hidden = true;
   if (el("desk").hidden) el("entry").hidden = false;
 });
 setInterval(() => {

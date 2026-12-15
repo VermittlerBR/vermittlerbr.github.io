@@ -14,6 +14,7 @@
       <span class="sep">/</span> Atendimento
     </header>
     <main>
+      <div id="boot" role="status"><img src="/rubi.svg" width="42" height="42" alt="">Abrindo seu painel…<progress aria-label="Carregando"></progress></div>
       <section id="entry" hidden class="login-layout">
         <aside class="login-brand">
           <img src="/rubi.svg" alt="" /><span>Vermittler</span>
@@ -245,13 +246,16 @@
             </form>
           </section>
           <section id="activityView" hidden>
-            <h1>Atividade</h1>
-            <div class="filter-bar">
-              <label
-                >Categoria de atividade<select id="workflowCategory"></select
-              ></label>
+            <div class="activity-heading">
+              <div><h1>Atividade</h1><p>Acompanhe os atendimentos e descubra quais clientes precisam de atenção.</p></div>
+              <label id="workflowPicker">Categoria<select id="workflowCategory"></select></label>
+              <span id="singleWorkflow" hidden></span>
             </div>
-            <div id="activityReport"></div>
+            <div id="activityLoading" role="status">
+              <p>Carregando atividade…</p>
+              <div aria-hidden="true" class="activity-placeholder"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div id="activityReport" aria-busy="true"></div>
           </section>
           <section id="employeesView" hidden>
             <div class="title"><h1>Funcionários</h1><div class="actions"><button class="secondary" id="team" type="button" data-panel="createEmployee">Criar conta</button><button id="inviteEmployee" type="button" data-panel="invitePanel" data-title="Convidar funcionário">Convidar funcionário</button></div></div>

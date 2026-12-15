@@ -415,7 +415,7 @@ function DocumentsFlow({ documents }) {
     </article>
   );
 }
-function ClientStages({ stages }) {
+function ClientStages({ stages, onStage }) {
   const rows = stages.map(([label, value], index) => ({
     label,
     value,
@@ -458,7 +458,23 @@ function ClientStages({ stages }) {
               }}
             />
           </div>
-          <ChartKey rows={rows} className="stage-key" />
+          <p className="stage-instruction">
+            Selecione um estado para consultar os clientes.
+          </p>
+          <div className="stage-list">
+            {rows.map(({ label, value, color }, i) => (
+              <button
+                key={label}
+                type="button"
+                disabled={!value}
+                onClick={() => onStage(i)}
+              >
+                <i style={{ backgroundColor: color }} />
+                <span>{label}</span>
+                <strong>{number.format(value)}</strong>
+              </button>
+            ))}
+          </div>
         </>
       ) : (
         <p className="empty-note">Nenhum cliente nesta categoria.</p>
@@ -471,7 +487,7 @@ const dayLabel = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "2-digit",
 });
-function DailyActivity({ daily }) {
+function DailyActivity({ daily, period = 30, today }) {
   const days = new Map(
     daily.map(({ day, opens }) => [Date.parse(day + "T00:00:00Z"), opens]),
   );
@@ -479,8 +495,11 @@ function DailyActivity({ daily }) {
     values = [];
   // O relatório devolve apenas dias com abertura, em ordem cronológica.
   if (days.size) {
-    const first = Math.min(...days.keys()),
-      last = Math.max(...days.keys());
+    const first =
+        today == null
+          ? Math.min(...days.keys())
+          : today - (period - 1) * 86400000,
+      last = today ?? Math.max(...days.keys());
     for (let day = first; day <= last; day += 86400000) {
       labels.push(dayLabel.format(day));
       values.push(days.get(day) || 0);
@@ -492,7 +511,7 @@ function DailyActivity({ daily }) {
       <div className="visual-header">
         <div>
           <h2>Aberturas por dia</h2>
-          <span className="visual-subtitle">Últimos 30 dias</span>
+          <span className="visual-subtitle">Últimos {period} dias</span>
         </div>
         {total > 0 && (
           <strong>
@@ -551,12 +570,88 @@ function DailyActivity({ daily }) {
     </article>
   );
 }
-window.renderActivityCharts = (element, daily, stages, documents) =>
-  mount(
-    element,
-    <div className="analytics-grid">
-      <DocumentsFlow documents={documents} />
-      <ClientStages stages={stages} />
-      {daily && <DailyActivity daily={daily} />}
-    </div>,
+function Activity({ daily, stages, documents, summary }) {
+  const total = Object.values(documents).reduce((sum, n) => sum + n, 0);
+  const [period, setPeriod] = React.useState(30);
+  const today = Math.floor((Date.now() - 10800000) / 86400000) * 86400000;
+  const lastDays = daily?.filter(
+    (d) => Date.parse(d.day + "T00:00:00Z") >= today - (period - 1) * 86400000,
   );
+  return (
+    <>
+      <div className="metrics">
+        <Metric
+          label="Clientes"
+          value={number.format(summary.clients)}
+          detail={number.format(summary.assigned) + " com responsável"}
+          icon="users"
+        />
+        <Metric
+          label="Documentos"
+          value={number.format(total)}
+          detail={number.format(documents.processando) + " em processamento"}
+          icon="file"
+        />
+        <Metric
+          label="Concluídos"
+          value={
+            total
+              ? decimal.format((100 * documents.terminado) / total) + "%"
+              : "—"
+          }
+          detail={
+            number.format(documents.terminado) +
+            " de " +
+            number.format(total) +
+            (total === 1 ? " documento" : " documentos")
+          }
+          icon="clock"
+        />
+      </div>
+      <div className="analytics-grid">
+        <div className="activity-column">
+          <DocumentsFlow documents={documents} />
+          {daily && (
+            <article className="panel activity-volume">
+              <h2>Alcance em 30 dias</h2>
+              <dl>
+                <div>
+                  <dt>PDFs distintos abertos</dt>
+                  <dd>{number.format(summary.opened ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt>Clientes atendidos</dt>
+                  <dd>{number.format(summary.served ?? 0)}</dd>
+                </div>
+              </dl>
+            </article>
+          )}
+        </div>
+        <ClientStages stages={stages} onStage={summary.onStage} />
+        {daily && (
+          <div className="activity-days">
+            <div className="chips" aria-label="Período de aberturas">
+              {[7, 30].map((p) => (
+                <button
+                  key={p}
+                  aria-pressed={period === p}
+                  onClick={() => setPeriod(p)}
+                >
+                  {p} dias
+                </button>
+              ))}
+            </div>
+            <DailyActivity daily={lastDays} period={period} today={today} />
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+window.renderActivityCharts = (
+  element,
+  daily,
+  stages,
+  documents,
+  summary = { clients: stages.reduce((n, row) => n + row[1], 0), assigned: 0 },
+) => mount(element, <Activity {...{ daily, stages, documents, summary }} />);

@@ -85,6 +85,15 @@ async function updateWorkspace(me) {
   );
   if (me.categories.some((c) => c.id === selected)) categories.value = selected;
 
+  el("workflowPicker").hidden = me.categories.length <= 1;
+  el("singleWorkflow").hidden = me.categories.length !== 1;
+  el("singleWorkflow").textContent = me.categories[0]?.label || "";
+  const view = routeFromLocation();
+  if (view !== activeView || !navButtons.some(b=>b.getAttribute("aria-current")==="page")) showWorkspace(view);
+  loadLogo(me);
+  await loadView();
+}
+async function loadLogo(me) {
   if (me.company?.hasLogo && logoTenant !== me.email) {
     const started = session;
     try {
@@ -99,13 +108,6 @@ async function updateWorkspace(me) {
       /* The document workspace stays available during a storage outage. */
     }
   }
-  const view = routeFromLocation();
-  if (
-    view !== activeView ||
-    !navButtons.some((button) => button.getAttribute("aria-current") === "page")
-  )
-    showWorkspace(view);
-  await loadView();
 }
 function permission(label, checked) {
   const field = node("label", label),
@@ -267,6 +269,16 @@ async function loadView() {
   }
   if (!["wikiView","activityView"].includes(activeView)) return;
   const section = activeView, category = el("workflowCategory").value;
+  if (section === "activityView") {
+    const report = el("activityReport");
+    report.setAttribute("aria-busy","true");
+    const reuse = report.dataset.category === category && !!report.querySelector(".analytics-grid");
+    report.hidden = !reuse;
+    const loading = el("activityLoading");
+    loading.hidden = false;
+    loading.querySelector("p").textContent = reuse ? "Atualizando indicadores…" : "Carregando atividade…";
+    loading.querySelector(".activity-placeholder").hidden = reuse;
+  }
   let flow;
   try { flow = await api("workflow?category="+encodeURIComponent(category)); }
   catch(error) {
@@ -274,7 +286,11 @@ async function loadView() {
     workflowData=null;flowClients.clear();
     if(section === "activityView") {
       window.clearPortalComponent(el("activityReport"));
-      el("activityReport").replaceChildren(node("p","Não foi possível carregar a atividade. Use Atualizar para tentar novamente.","empty-note"));
+      el("activityLoading").hidden = true;
+      el("activityReport").hidden = false;
+      el("activityReport").setAttribute("aria-busy","false");
+      const retry = button("Tentar novamente",loadView);
+      el("activityReport").replaceChildren(node("p","Não foi possível carregar a atividade.","empty-note"),retry);
     } else {
       el("stageFilter").replaceChildren(new Option("Todos os estados",""));
       render(); drawCaseState(docs.find(d=>d.id===selectedDocument)?.client);
@@ -300,7 +316,34 @@ async function loadView() {
     const group = states.get(c.stage)?.group || (assigned.has(c.client) ? "processando" : "semEstado");
     documents[group] += c.documents;
   }
-  window.renderActivityCharts(el("activityReport"),profile.role==="dono" ? flow.daily : null,[
+  const target = el("activityReport");
+  target.hidden = false;
+  target.dataset.category = category;
+  target.setAttribute("aria-busy","false");
+  el("activityLoading").hidden = true;
+  el("status").textContent = "";
+  window.renderActivityCharts(target,profile.role==="dono" ? flow.daily : null,[
     ["Sem estado",counts.get("")||0],...flow.stages.map(s=>[s.label,counts.get(s.id)||0])
-  ],documents);
+  ],documents,{
+    clients:flow.clients.length,
+    assigned:flow.clients.filter(c=>assigned.has(c.client)).length,
+    opened:flow.openedDocuments, served:flow.servedClients,
+    onStage(index) {
+      const stage = flow.stages[index-1];
+      const list = node("div","","activity-clients");
+      for (const client of flow.clients.filter(c=>c.stage===(stage?.id || ""))) {
+        const item = node("button",client.name,"secondary");
+        item.append(node("small",client.documents+(client.documents===1?" documento":" documentos")));
+        item.onclick = () => {
+          resetCard();
+          scopedClient = client.client;
+          el("query").value = el("assignment").value = el("category").value = el("stageFilter").value = "";
+          render();
+          navigateWorkspace("wikiView");
+        };
+        list.append(item);
+      }
+      openPanel(stage?.label || "Sem estado",list);
+    }
+  });
 }
