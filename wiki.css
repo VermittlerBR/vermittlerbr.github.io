@@ -60,3 +60,9 @@
 .permission-tag { margin:2px; }
 #clientDirectory { margin-top:12px; }
 @media(min-width:761px) { #docs { max-height:52vh; overflow:auto; } }
+dialog.pdf-reader { width:min(1100px,96vw); max-height:96dvh; }
+.pdf-reader h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pdf-reader .dialog-body { padding:12px; }
+.reader .doc-actions { margin-bottom:10px; justify-content:center; font-variant-numeric:tabular-nums; }
+.reader .page-scroll { height:clamp(160px,calc(94dvh - 210px),78dvh); overflow:auto; background:#090a0f; scrollbar-gutter:stable; }
+.reader canvas { display:block; margin:auto; }

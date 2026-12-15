@@ -15,7 +15,7 @@
       ><span class="sep">/</span> Administração
     </header>
     <main>
-      <section id="entry">
+      <section id="entry" hidden>
         <div class="admin-intro">
           <img src="/rubi.svg" width="48" height="48" alt="" />
           <h1 id="adminTitle">Entrar na administração</h1>
@@ -66,72 +66,119 @@
               </button>
             </div>
             <div id="navItems" class="nav-items">
-              <small>Administração</small
-              ><button data-view="adminCustomers">Visão geral</button
-              ><button data-view="adminPlans">Acessos e pagamentos</button
-              ><button data-view="adminLimits">Empresas e limites</button>
+              <small>Monitoramento</small>
+              <button data-view="adminCustomers">Visão geral</button>
+              <button data-view="adminStorage" data-icon="storage">
+                Armazenamento
+              </button>
+              <small>Gestão</small>
+              <button data-view="adminUsers" data-icon="users">Usuários</button>
+              <button data-view="adminLimits">Empresas e limites</button>
+              <button data-view="adminPlans">Assinaturas</button>
               <button type="button" id="logout" hidden>Sair da conta</button>
             </div>
           </nav>
           <div class="workspace-content">
-            <section id="adminCustomers">
-              <div class="title">
-                <div>
-                  <h1>Visão geral</h1>
-                  <small id="updated">Carregando indicadores…</small>
-                </div>
-                <button id="refresh" class="secondary">Atualizar painel</button>
+            <div class="workspace-topline">
+              <div>
+                <strong>Administração</strong
+                ><small id="updated">Carregando indicadores…</small>
               </div>
+              <button id="refresh" class="secondary">Atualizar</button>
+            </div>
+            <section id="adminCustomers">
+              <h1>Visão geral</h1>
               <div id="totals" class="metrics"></div>
+              <div id="adminCharts"></div>
+              <section class="panel">
+                <h2>Prioridades</h2>
+                <div id="alerts"></div>
+              </section>
               <section class="panel">
                 <h2>Uso como convidado</h2>
                 <dl class="guest-summary" id="guests"></dl>
               </section>
-              <section class="panel">
-                <h2>Empresas e armazenamento</h2>
-                <p>Os PDFs de toda a equipe compartilham a cota da empresa.</p>
-                <div id="companies"></div>
-              </section>
-              <section class="panel">
-                <h2>Usuários e atividade</h2>
-                <p>
-                  A atividade reúne aberturas, assinaturas, mudanças de estado e
-                  conclusões dos últimos 30 dias.
-                </p>
-                <div class="filters">
-                  <label
-                    >Empresa<select id="companyFilter">
-                      <option value="">Todas as empresas</option>
-                    </select></label
-                  >
-                  <label
-                    >Pesquisar usuário<input
-                      type="search"
-                      id="search"
-                      placeholder="Nome, e-mail ou empresa"
-                  /></label>
-                  <label
-                    >Acesso<select id="filter">
-                      <option value="">Todos os usuários</option>
-                      <option value="session">Com sessão iniciada</option>
-                      <option value="online">Online agora</option>
-                      <option value="disabled">Desativados</option>
-                    </select></label
-                  >
-                </div>
-                <div id="accounts"></div>
-              </section>
+            </section>
+            <section id="adminStorage" hidden>
+              <h1>Armazenamento</h1>
+              <label class="company-search"
+                >Buscar empresa<input
+                  type="search"
+                  id="storageSearch"
+                  placeholder="Nome, responsável ou e-mail"
+              /></label>
+              <p>Os PDFs de toda a equipe compartilham a cota da empresa.</p>
+              <div id="companies"></div>
+            </section>
+            <section id="adminUsers" hidden>
+              <h1>Usuários</h1>
+              <p>
+                A atividade reúne aberturas, assinaturas, mudanças de estado e
+                conclusões dos últimos 30 dias.
+              </p>
+              <div class="filters">
+                <label
+                  >Empresa<select id="companyFilter">
+                    <option value="">Todas as empresas</option>
+                  </select></label
+                >
+                <label
+                  >Pesquisar usuário<input
+                    type="search"
+                    id="search"
+                    placeholder="Nome, e-mail ou empresa"
+                /></label>
+                <label
+                  >Acesso<select id="filter">
+                    <option value="">Todos os usuários</option>
+                    <option value="session">Com sessão iniciada</option>
+                    <option value="online">Online agora</option>
+                    <option value="offline">Sem sessão</option>
+                    <option value="disabled">Desativados</option>
+                  </select></label
+                >
+                <label
+                  >Perfil<select id="roleFilter">
+                    <option value="">Todos os perfis</option>
+                    <option value="dono">Dono</option>
+                    <option value="vendedor">Atendente</option>
+                    <option value="digitador">Operacional</option>
+                  </select></label
+                >
+                <label
+                  >Ordenar por<select id="order">
+                    <option value="name">Nome</option>
+                    <option value="seen">Última atividade</option>
+                    <option value="documents">PDFs enviados</option>
+                    <option value="actions">Ações em 30 dias</option>
+                  </select></label
+                >
+              </div>
+              <div class="title">
+                <strong id="matches"></strong
+                ><button id="clearFilters" class="secondary">
+                  Limpar filtros
+                </button>
+              </div>
+              <section class="panel" id="accounts"></section>
             </section>
             <section id="adminPlans" hidden>
-              <h1>Acessos e pagamentos</h1>
+              <h1>Assinaturas e pagamentos</h1>
               <label class="company-search"
                 >Buscar empresa<input
                   type="search"
                   id="planSearch"
                   placeholder="Nome, responsável ou e-mail"
               /></label>
-              <div id="subscriptions"></div>
-              <button class="secondary" type="button" data-panel="ownerInvitePanel">Convidar dono de empresa</button><div id="ownerInvitePanel" hidden>
+
+              <button
+                class="secondary"
+                type="button"
+                data-panel="ownerInvitePanel"
+              >
+                Convidar dono de empresa
+              </button>
+              <div id="ownerInvitePanel" hidden>
                 <p>Cada link permite um cadastro e vale por 24 horas.</p>
                 <button id="issue">Gerar link de cadastro</button>
                 <div id="result" hidden>
@@ -139,6 +186,7 @@
                   <button id="copy" class="secondary">Copiar link</button>
                 </div>
               </div>
+              <div id="subscriptions"></div>
             </section>
             <section id="adminLimits" hidden>
               <h1>Empresas e limites</h1>

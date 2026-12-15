@@ -2,10 +2,12 @@
   "private": true,
   "scripts": {
     "build:charts": "esbuild ui/charts.jsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --legal-comments=linked --outfile=charts.bundle.js",
-    "postbuild:charts": "node -e \"const fs = require('node:fs'); const files = ['react/LICENSE','react-dom/LICENSE','scheduler/LICENSE','chart.js/LICENSE.md','react-chartjs-2/LICENSE','react-chartjs-2/LICENSE.md','@kurkle/color/LICENSE']; for (const file of files) fs.appendFileSync('charts.bundle.js.LEGAL.txt', '\\n' + file + '\\n' + fs.readFileSync('node_modules/' + file, 'utf8'));\""
+    "postbuild:charts": "node -e \"const fs = require('node:fs'); const files = ['react/LICENSE','react-dom/LICENSE','scheduler/LICENSE','chart.js/LICENSE.md','react-chartjs-2/LICENSE','react-chartjs-2/LICENSE.md','@kurkle/color/LICENSE']; for (const file of files) fs.appendFileSync('charts.bundle.js.LEGAL.txt', '\\n' + file + '\\n' + fs.readFileSync('node_modules/' + file, 'utf8'));\"",
+    "build:pdf": "mkdir -p portal/pdfjs && cp -R node_modules/pdfjs-dist/build/pdf.min.mjs node_modules/pdfjs-dist/build/pdf.worker.min.mjs node_modules/pdfjs-dist/LICENSE node_modules/pdfjs-dist/standard_fonts node_modules/pdfjs-dist/wasm node_modules/pdfjs-dist/cmaps portal/pdfjs/"
   },
   "dependencies": {
     "chart.js": "4.6.3",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-chartjs-2": "6.0.0",
     "react-dom": "19.3.1"

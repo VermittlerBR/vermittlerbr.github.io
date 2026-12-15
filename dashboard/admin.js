@@ -24,15 +24,38 @@ function node(tag, value, className) {
   if (className) item.className = className;
   return item;
 }
-const online = (u) => u.session && u.seen >= report.onlineSince;
+const online = (u) =>
+  u.session && Math.max(u.seen, u.siteSeen || 0) >= report.onlineSince;
 // Dados agregados do relatório atual; não representam séries históricas.
 function drawAdminCharts() {
-  let charts = el("adminCharts");
-  if (!charts) {
-    charts = node("div", undefined, "admin-charts");
-    charts.id = "adminCharts";
-    el("totals").insertAdjacentElement("afterend", charts);
-  }
+  const charts = el("adminCharts");
+  const expired = report.companies.filter((c) => c.until_ms <= report.at);
+  const due = report.companies.filter(
+    (c) => c.until_ms > report.at && c.until_ms <= report.at + 7 * 86400000,
+  );
+  const full = report.companies.filter(
+    (c) => c.bytes + c.reserved >= 0.85 * c.quota,
+  );
+  const alerts = el("alerts");
+  alerts.replaceChildren();
+  for (const [list, label, view, field] of [
+    [due, "Vence em até 7 dias", "adminPlans", "planSearch"],
+    [
+      full,
+      "Armazenamento acima de 85% ou no limite",
+      "adminStorage",
+      "storageSearch",
+    ],
+    [expired, "Sem vigência", "adminPlans", "planSearch"],
+  ])
+    for (const c of list) {
+      const item = node("button", undefined, "secondary");
+      item.append(node("strong", c.name), node("span", label + "  →"));
+      item.onclick = () => filterCompany(view, field, c);
+      alerts.append(item);
+    }
+  if (!alerts.childElementCount)
+    alerts.append(node("p", "Nenhum alerta de prazo ou armazenamento."));
   const enabled = report.users.filter((u) => !u.disabled && !u.companyDisabled);
   window.renderAdminCharts(
     charts,
@@ -51,16 +74,11 @@ function drawAdminCharts() {
       ["Desativados", report.users.length - enabled.length],
     ],
     [
-      [
-        "Armazenados",
-        report.companies.reduce((sum, c) => sum + c.documents, 0),
-      ],
-      [
-        "Abertos · 30 dias",
-        report.companies.reduce((sum, c) => sum + c.openedDocuments, 0),
-      ],
-      ["Aberturas como convidado", report.guests.opens],
+      ["Mais de 7 dias", report.companies.length - expired.length - due.length],
+      ["Até 7 dias", due.length],
+      ["Sem vigência", expired.length],
     ],
+    report.daily,
   );
 }
 function drawOverview() {
@@ -74,15 +92,24 @@ function drawOverview() {
   if (companyNames.has(selected)) companyFilter.value = selected;
   const documents = report.companies.reduce((sum, c) => sum + c.documents, 0);
   const metrics = [
-    ["Empresas", report.companies.length],
-    ["Usuários", report.users.length],
-    ["PDFs armazenados", documents],
-    ["Sessões iniciadas", report.users.filter((u) => u.session).length],
+    ["Empresas", report.companies.length, "adminLimits", "storage"],
+    ["Usuários", report.users.length, "adminUsers", "users"],
+    ["PDFs armazenados", documents, "adminStorage", "file"],
+    ["Online agora", report.users.filter(online).length, "adminUsers", "clock"],
   ];
   el("totals").replaceChildren(
-    ...metrics.map(([label, value]) => {
-      const card = node("div");
-      card.append(node("small", label), node("strong", number.format(value)));
+    ...metrics.map(([label, value, view, icon]) => {
+      const card = node("button", undefined, "metric-card");
+      const title = node("span", label, "metric-heading");
+      const glyph = node("span", "", "metric-icon");
+      glyph.dataset.icon = icon;
+      title.append(glyph);
+      card.append(title, node("strong", number.format(value)));
+      card.onclick = () => {
+        if (view === "adminUsers")
+          clearUsers(label === "Online agora" ? "online" : "");
+        showAdmin(view);
+      };
       return card;
     }),
   );
@@ -101,6 +128,7 @@ function drawOverview() {
   el("companies").replaceChildren(
     ...report.companies.map((c) => {
       const card = node("article", undefined, "company");
+      card.dataset.terms = searchText([c.name, c.owner, c.login].join(" "));
       const progress = node("progress");
       progress.max = c.quota;
       progress.value = c.bytes + c.reserved;
@@ -143,12 +171,17 @@ function drawOverview() {
       );
       team.onclick = () => {
         companyFilter.value = c.id;
-        el("search").value = el("filter").value = "";
+        showAdmin("adminUsers");
+        el("roleFilter").value = el("search").value = el("filter").value = "";
         drawAccounts();
         companyFilter.focus();
         companyFilter.scrollIntoView({ block: "center" });
       };
-      card.append(team);
+      const limits = node("button", "Ajustar limites", "secondary");
+      limits.onclick = () => filterCompany("adminLimits", "limitSearch", c);
+      const actions = node("div", "", "admin-actions");
+      actions.append(team, limits);
+      card.append(actions);
       return card;
     }),
   );
@@ -169,6 +202,8 @@ function drawAccounts() {
   const needle = searchText(el("search").value.trim()),
     filter = el("filter").value;
   const rows = report.users.filter((u) => {
+    if (el("roleFilter").value && el("roleFilter").value !== u.role)
+      return false;
     if (el("companyFilter").value && el("companyFilter").value !== u.tenant)
       return false;
     const owner = companyNames.get(u.tenant);
@@ -177,6 +212,7 @@ function drawAccounts() {
         [u.name, u.login, roles[u.role], owner?.name, owner?.login].join(" "),
       ).includes(needle) &&
       (!filter ||
+        (filter === "offline" && !u.session) ||
         (filter === "session" && u.session) ||
         (filter === "online" &&
           !u.disabled &&
@@ -185,6 +221,10 @@ function drawAccounts() {
         (filter === "disabled" && (u.disabled || u.companyDisabled)))
     );
   });
+  const order = el("order").value;
+  if (order !== "name") rows.sort((a, b) => b[order] - a[order]);
+  el("matches").textContent =
+    rows.length + " de " + report.users.length + " usuários";
   const container = el("accounts");
   container.replaceChildren();
   if (!rows.length) {
@@ -252,13 +292,9 @@ function drawAccounts() {
       node("strong", number.format(u.actions) + " ações"),
       node("small", u.opens + " aberturas · " + u.completions + " conclusões"),
     );
-    const action = node(
-      "button",
-      u.disabled ? "Reativar" : "Desativar",
-      "secondary",
-    );
-    action.setAttribute("aria-label", action.textContent + " " + u.login);
-    action.onclick = () => changeAccess(u, action);
+    const action = node("button", "Gerenciar", "secondary");
+    action.setAttribute("aria-label", "Gerenciar " + u.login);
+    action.onclick = () => userPanel(u, action);
     row.insertCell().append(action);
   }
   container.append(
@@ -305,6 +341,7 @@ async function changeAccess(u, button) {
   button.disabled = true;
   try {
     await post("admin/access", { id: u.id, disabled: disable });
+    closePanel();
     statusText(disable ? "Acesso desativado." : "Acesso reativado.");
     await refresh();
   } catch (error) {
@@ -318,6 +355,8 @@ window.addEventListener("admin-session", () => {
   report = null;
   companyNames.clear();
   for (const id of [
+    "alerts",
+    "matches",
     "totals",
     "guests",
     "accounts",
@@ -326,7 +365,9 @@ window.addEventListener("admin-session", () => {
     "limits",
   ])
     el(id).replaceChildren();
-  el("search").value =
+  el("storageSearch").value =
+    el("roleFilter").value =
+    el("search").value =
     el("filter").value =
     el("planSearch").value =
     el("limitSearch").value =
@@ -443,6 +484,16 @@ function companyPanels() {
     limit.append(
       node("h3", c.name),
       node("small", "Dono · " + c.owner + " · " + c.login),
+      node(
+        "small",
+        report.users.filter((u) => u.tenant === c.id && u.role !== "dono")
+          .length +
+          " funcionários · " +
+          (c.seats === -1 ? "sem limite" : c.seats + " vagas") +
+          " · " +
+          size(c.bytes) +
+          " usados",
+      ),
       companyName.field,
       storage.field,
       seats.field,
@@ -467,6 +518,7 @@ function companyPanels() {
     el("limits").append(limit);
   }
   for (const [field, list] of [
+    ["storageSearch", "companies"],
     ["planSearch", "subscriptions"],
     ["limitSearch", "limits"],
   ]) {
@@ -493,3 +545,104 @@ function companyPanels() {
     filterCompanies();
   }
 }
+
+function filterCompany(view, field, company) {
+  showAdmin(view);
+  el(field).value = company.login;
+  el(field).oninput();
+  el(field).focus();
+}
+function clearUsers(filter = "") {
+  el("search").value = el("companyFilter").value = el("roleFilter").value = "";
+  el("order").value = "name";
+  el("filter").value = filter;
+  drawAccounts();
+}
+el("clearFilters").onclick = () => clearUsers();
+el("order").onchange = el("roleFilter").onchange = drawAccounts;
+
+function userPanel(u, trigger) {
+  const company = companyNames.get(u.tenant);
+  const box = node("div", "", "user-detail");
+  box.append(
+    node("strong", u.login),
+    node("small", roles[u.role] + " · " + company.name),
+  );
+  const summary = node("dl");
+  for (const [label, value] of [
+    [
+      "Assinatura",
+      company.until_ms > report.at
+        ? "Até " + date.format(company.until_ms)
+        : "Sem vigência",
+    ],
+    ["Último contato", u.seen ? date.format(u.seen) : "Sem registro"],
+    [
+      "Última visita ao site",
+      u.siteSeen ? date.format(u.siteSeen) : "Sem registro",
+    ],
+    ["PDFs enviados", u.documents + " · " + size(u.bytes)],
+    ["Aberturas em 30 dias", u.opens],
+    ["Conclusões em 30 dias", u.completions],
+  ]) {
+    const cell = node("div");
+    cell.append(node("dt", label), node("dd", value));
+    summary.append(cell);
+  }
+  box.append(summary);
+  if (u.companyDisabled && !u.disabled)
+    box.append(
+      node(
+        "p",
+        "A empresa está desativada. O acesso depende da reativação do dono.",
+      ),
+    );
+  if (u.role !== "dono" && u.upload != null) {
+    const upload = settingsInput("Enviar documentos", "checkbox", "");
+    const manage = settingsInput("Atuar em atendimentos", "checkbox", "");
+    upload.input.checked = !!u.upload;
+    manage.input.checked = !!u.manage;
+    box.append(
+      node("h3", "Permissões do funcionário"),
+      upload.field,
+      manage.field,
+      companyAction("Salvar permissões", async () => {
+        await post("admin/permissions", {
+          id: u.id,
+          upload: upload.input.checked,
+          manage: manage.input.checked,
+        });
+        closePanel();
+        await refresh();
+        statusText("Permissões atualizadas.");
+      }),
+    );
+  }
+  const actions = node("div", "", "admin-actions");
+  if (u.session) {
+    const end = companyAction("Encerrar sessão", async () => {
+      if (!confirm("Desconectar " + u.login + " do aplicativo e do site?"))
+        return;
+      await post("admin/end-session", { id: u.id });
+      closePanel();
+      await refresh();
+      statusText("Sessão encerrada.");
+    });
+    end.className = "secondary";
+    actions.append(end);
+  }
+  const access = node(
+    "button",
+    u.disabled ? "Reativar acesso" : "Desativar acesso",
+    "secondary",
+  );
+  access.onclick = () => changeAccess(u, access);
+  actions.append(access);
+  box.append(node("h3", "Acesso à conta"), actions);
+  openPanel(u.name, box, trigger);
+}
+let savedAdmin;
+try {
+  savedAdmin = sessionStorage.getItem(adminKey);
+} catch {}
+adminView(savedAdmin);

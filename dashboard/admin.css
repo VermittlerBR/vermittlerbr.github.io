@@ -1,36 +1,283 @@
-#entry.signed-in { margin: 0; max-width: none; padding: 0; border: 0; }
-.signed-in > .access-nav,.signed-in > .admin-intro { display: none; }
-#updated { margin-top: 5px; }
-#links .panel { margin-block: 16px; }
-#totals { grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); }
-#totals strong { font-size: 26px; }
-#companies,#subscriptions,#limits { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(265px,100%),1fr)); gap: 14px; margin-top: 16px; }
-.company { display: grid; align-content: start; gap: 6px; padding: 16px; background: var(--input); }
-.company button { justify-self: start; margin-top: 8px; }
-.company progress { width: 100%; height: 8px; margin-block: 8px; accent-color: var(--ruby); }
-.filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(165px,100%),1fr)); gap: 10px; margin-block: 18px; }
-#accounts { overflow-x: auto; }
-#accounts td small { margin-top: 3px; overflow-wrap: anywhere; }
-#accounts > small { margin-top: 12px; }
-#accounts button { white-space: nowrap; }
-.state { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 12px; background: #292e38; color: #d9dce6; }
-.state.online { background: #16362c; color: #abe5ca; }
-.state.off { background: #45212d; color: #ffb5c5; }
-.company-search { max-width: 400px; }
-#result { display: grid; gap: 10px; margin-top: 12px; }
-#result button { justify-self: start; }
-#links details p { margin-bottom: 12px; }
-@media(max-width:650px) {
-  #totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  #accounts table,#accounts tbody { display: block; }
-  #accounts thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  #accounts tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--line); padding: 12px 0; }
-  #accounts td { display: block; border: 0; padding: 0; }
-  #accounts td:first-child { grid-column: 1/-1; }
-  #accounts td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted); }
+#entry.signed-in {
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
 }
-.guest-summary { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; }
-.guest-summary > div { flex: 1 1 100px; }
-.guest-summary dt { font-size: 12px; }
-.guest-summary dd { font-size: 20px; font-weight: 600; }
-#limits,#subscriptions { grid-template-columns: repeat(auto-fill,minmax(min(340px,100%),1fr)); }
+.signed-in > .access-nav,
+.signed-in > .admin-intro {
+  display: none;
+}
+#updated {
+  margin-top: 5px;
+}
+#links .panel {
+  margin-block: 16px;
+}
+#totals {
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+#totals strong {
+  font-size: 26px;
+}
+#companies,
+#subscriptions,
+#limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.company {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  background: var(--input);
+}
+.company button {
+  justify-self: start;
+  margin-top: 8px;
+}
+.company progress {
+  width: 100%;
+  height: 8px;
+  margin-block: 8px;
+  accent-color: var(--ruby);
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 10px;
+  margin-block: 18px;
+}
+#accounts {
+  overflow-x: auto;
+}
+#accounts td small {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+#accounts > small {
+  margin-top: 12px;
+}
+#accounts button {
+  white-space: nowrap;
+}
+.state {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: #292e38;
+  color: #d9dce6;
+}
+.state.online {
+  background: #16362c;
+  color: #abe5ca;
+}
+.state.off {
+  background: #45212d;
+  color: #ffb5c5;
+}
+.company-search {
+  max-width: 400px;
+}
+#result {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+#result button {
+  justify-self: start;
+}
+#links details p {
+  margin-bottom: 12px;
+}
+@media (max-width: 650px) {
+  #totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #accounts table,
+  #accounts tbody {
+    display: block;
+  }
+  #accounts thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #accounts tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  #accounts td {
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+  #accounts td:first-child {
+    grid-column: 1/-1;
+  }
+  #accounts td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+}
+.guest-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+.guest-summary > div {
+  flex: 1 1 100px;
+}
+.guest-summary dt {
+  font-size: 12px;
+}
+.guest-summary dd {
+  font-size: 20px;
+  font-weight: 600;
+}
+#limits,
+#subscriptions {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+}
+body:has(#entry:not(.signed-in):not([hidden])) {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 50% 38%, #421d2a, transparent 65%), var(--wash);
+}
+body:has(#entry:not(.signed-in):not([hidden])) main {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+main #entry:not(.signed-in) {
+  width: 100%;
+  margin: 0;
+  box-shadow: 0 20px 60px #0004;
+}
+.admin-intro {
+  text-align: center;
+}
+.admin-intro img {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+}
+#links .workspace-topline > div {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+#links .workspace-topline small {
+  margin: 0;
+}
+#links .metric-card {
+  text-align: left;
+  color: var(--ink);
+  transition: border-color 0.15s;
+}
+#links .metric-card:hover {
+  border-color: var(--accent);
+}
+#links .metric-heading {
+  color: #ccd0dd;
+}
+#links .company-search {
+  margin-bottom: 14px;
+}
+#alerts {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  max-height: 260px;
+  overflow: auto;
+}
+#alerts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#alerts span {
+  color: #ffb4bf;
+  font-weight: 500;
+}
+#accounts {
+  padding: 4px 16px 16px;
+}
+#accounts td {
+  vertical-align: middle;
+}
+#accounts td:first-child {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+.admin-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.user-detail {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.user-detail dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+}
+.user-detail dt {
+  font-size: 12px;
+}
+.user-detail h3 {
+  padding-top: 10px;
+}
+.user-detail label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.user-detail > button {
+  justify-self: start;
+}
+.company,
+.manage-card,
+.dialog-head h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  #links .metric-card {
+    padding: 12px;
+  }
+  #links .metric-icon {
+    display: none;
+  }
+  #links .metric-heading {
+    font-size: 12px;
+  }
+  #accounts td:last-child {
+    grid-column: 1/-1;
+  }
+  #links .daily-panel .visual-header {
+    flex-wrap: wrap;
+  }
+}

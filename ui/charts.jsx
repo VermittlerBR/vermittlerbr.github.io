@@ -355,21 +355,31 @@ function Overview({ docs, marks, storage, onOpen, category, onCategory }) {
 
 window.renderOverview = (element, props) =>
   mount(element, <Overview {...props} />);
-window.renderAdminCharts = (element, access, activity) =>
+window.renderAdminCharts = (element, access, plans, daily) =>
   mount(
     element,
-    <div className="chart-grid">
+    <div className="analytics-grid">
+      {daily && <DailyActivity daily={daily} />}
+      <article className="panel chart-panel">
+        <h2>Presença dos usuários</h2>
+        <span className="visual-subtitle">
+          Aplicativo e portal · últimos 90 segundos
+        </span>
+        <Ring
+          rows={access.map(([label, value], i) => ({
+            label,
+            value,
+            color: ["#6ad2c5", "#79b8ff", muted, pink][i],
+          }))}
+          center={access.reduce((n, row) => n + row[1], 0)}
+          unit="contas"
+        />
+      </article>
       <Bars
-        title="Acesso dos usuários"
-        description="Distribuição por estado de acesso"
-        rows={access}
-        emptyText="Nenhum usuário cadastrado."
-      />
-      <Bars
-        title="Documentos e atividade"
-        description="Documentos armazenados e aberturas registradas"
-        rows={activity}
-        emptyText="Nenhum documento ou abertura registrado."
+        title="Vigência das assinaturas"
+        description="Empresas por prazo de acesso"
+        rows={plans}
+        emptyText="Nenhuma empresa cadastrada."
       />
     </div>,
   );

@@ -4,7 +4,10 @@ const statusText = (message) => {
   else el("status").textContent = message;
 };
 let adminToken;
+const adminKey = "consignacoes.admin";
+
 async function post(path, data) {
+  const started = adminToken;
   const response = await fetch(window.API_ORIGIN + "/api/" + path, {
     method: data === undefined ? "GET" : "POST",
     headers: {
@@ -14,6 +17,7 @@ async function post(path, data) {
     body: JSON.stringify(data),
   });
   const result = await response.json();
+  if (started !== adminToken) throw Error("Sessão alterada.");
   if (!response.ok) {
     if (adminToken && response.status === 401) adminView(null);
     throw Error(result.error);
@@ -42,6 +46,11 @@ function form(id, handle) {
 function adminView(token) {
   closePanel();
   adminToken = token;
+  try {
+    if (token) sessionStorage.setItem(adminKey, token);
+    else sessionStorage.removeItem(adminKey);
+  } catch { /* Aba sem armazenamento persistente. */ }
+  el("entry").hidden = false;
   el("adminTitle").textContent = "Entrar na administração";
   el("adminInstruction").textContent =
     "Use suas credenciais e confirme o código enviado por e-mail.";

@@ -447,21 +447,8 @@ async function openCard(d) {
     );
     card.append(controls, stage);
   } else if (session.role === "dono") actions.append(historyButton(path));
-  const pdf = button("Ver PDF original", async () => {
-    const win = window.open("about:blank");
-    if (!win) throw Error("Permita abrir a nova aba.");
-    win.opener = null;
-    try {
-      const url = URL.createObjectURL(await api(path + "pdf", null, true));
-      win.location.replace(url);
-      setTimeout(() => URL.revokeObjectURL(url), 120000);
-    } catch (e) {
-      win.close();
-      throw e;
-    }
-  });
-  pdf.className = "secondary";
-  actions.prepend(pdf);
+  actions.prepend(...pdfActions(d, path));
+  if (d.bytes) actions.append(node("small", "Registrado · " + Math.ceil(d.bytes / 1024) + " KB"));
   el("card").scrollTop = 0;
 }
 async function refresh() {
@@ -610,7 +597,9 @@ async function start() {
     await refresh();
   }
 }
-start().catch(report);
+start().catch(report).finally(() => {
+  if (el("desk").hidden) el("entry").hidden = false;
+});
 setInterval(() => {
   if (session) api("site/ping").catch(report);
 }, 5000);
