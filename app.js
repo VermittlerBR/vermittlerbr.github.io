@@ -493,6 +493,13 @@ async function refresh() {
   if (me.photo) el("avatar").src = me.photo;
   el("profileForm").elements.name.value = me.name;
   el("profileForm").elements.login.value = me.email;
+  el("storagePolicy").hidden = !me.storage;
+  if (me.storage) {
+    el("keepLatest").checked = !!me.storage.keepLatest;
+    el("storageResult").textContent = "";
+    const mb = n => (n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2});
+    el("storageUsage").textContent = mb(me.storage.used)+" de "+mb(me.storage.quotaBytes)+" MB";
+  }
   el("team").hidden = me.role !== "dono";
   el("boot").hidden = true;
   el("desk").hidden = el("exit").hidden = false;
@@ -512,6 +519,27 @@ async function connect(data) {
 }
 el("entryStatus").append(el("status"));
 form("login", async (data) => connect(await api("login", data)));
+el("keepLatest").onchange = async (event) => {
+  const input = event.target, keepLatest = input.checked, current = profile;
+  if (keepLatest && !confirm("Ativar exclusão permanente de documentos antigos da empresa? Nos próximos envios, apenas a emissão mais recente de cada tipo por CPF e matrícula será mantida.")) {
+    input.checked = false;
+    return;
+  }
+  input.disabled = true;
+  try {
+    const result = await api("storage-policy",{keepLatest});
+    if (current === profile) {
+      current.storage.keepLatest = result.keepLatest;
+      input.checked = result.keepLatest;
+      el("storageResult").textContent = result.keepLatest ? "Exclusão de versões antigas ativada." : "Versões diferentes serão mantidas.";
+    }
+  } catch (e) {
+    if (current === profile) {
+      input.checked = !!current.storage.keepLatest;
+      el("storageResult").textContent = e.message;
+    }
+  } finally { input.disabled = false; }
+};
 el("profileForm").onsubmit = async (e) => {
   e.preventDefault();
   const submit = e.target.querySelector("button");

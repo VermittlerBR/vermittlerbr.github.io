@@ -225,6 +225,19 @@
           </section>
           <section id="profileView" hidden>
             <div class="title"><h1>Meu perfil</h1></div>
+            <section class="panel" id="storagePolicy" hidden aria-labelledby="storageTitle">
+              <div class="panel-heading"><h2 id="storageTitle">Economia de armazenamento</h2><span id="storageUsage"></span></div>
+              <div class="storage-row">
+                <div><strong>Check de redundância</strong>
+                  <p>Compara cópias emitidas com menos de 30 minutos de diferença. Se o conteúdo e a ficha coincidirem, mantém a mais recente.</p></div>
+                <span class="storage-on">Sempre ativo</span>
+              </div>
+              <label class="storage-row"><span><strong>Deletar documentos antigos</strong>
+                <small>Nos próximos envios, mantém a emissão mais recente de cada tipo de documento por CPF e matrícula. A exclusão no servidor é permanente.</small></span>
+                <input id="keepLatest" type="checkbox" role="switch" aria-label="Deletar documentos antigos" />
+              </label>
+              <small id="storageResult" role="status"></small>
+            </section>
             <form id="profileForm" class="panel">
               <div class="profile-header">
                 <img id="avatar" alt="Foto de perfil" hidden />
