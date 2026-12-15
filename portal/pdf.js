@@ -1,4 +1,4 @@
-function pdfActions(doc, path) {
+function pdfActions(doc, path, comparison) {
   const name =
     [doc.category, doc.data.nome || doc.label, doc.issued]
       .filter(Boolean)
@@ -22,12 +22,13 @@ function pdfActions(doc, path) {
   }
   const download = button("Baixar PDF", async () => save(await original()));
   download.className = "secondary";
-  const read = button("Ler PDF", async () => {
+  async function mount() {
     const root = node("div", "", "reader");
     const message = node("p", "Buscando original…");
     message.setAttribute("role", "status");
     root.append(message);
-    const dialog = openPanel(name, root, read);
+    const dialog = comparison?.dialog || openPanel(name, root, read);
+    if (comparison) comparison.panel.append(root);
     dialog.classList.add("pdf-reader");
     let task, rendering, observer;
     dialog.addEventListener("close", () => {
@@ -132,6 +133,8 @@ function pdfActions(doc, path) {
           ? "Leitura indisponível. Baixe o original."
           : error.message;
     }
-  });
+  }
+  if (comparison) return mount();
+  const read = button("Ler PDF",mount);
   return [read, download];
 }

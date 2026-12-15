@@ -124,3 +124,15 @@ dialog.pdf-reader { width:min(1100px,96vw); max-height:96dvh; }
   .contract-tools select { max-width:none; }
 }
 @media(max-height:500px) { .contract-tools { position:static; } }
+#dateAlerts:not([hidden]) {display:grid;gap:10px;margin-bottom:18px;padding:14px 18px;background:#29241d;border:1px solid #68512c;border-radius:12px;color:#f4d59e}
+#dateAlerts details {border:0;padding:0;max-height:260px;overflow:auto}
+#dateAlerts summary {cursor:pointer;font-weight:600}
+#dateAlerts details button {display:block;text-align:left;background:transparent;padding:7px 0}
+.date-warning,#pendingDocs [data-due] {color:#f4ca83}
+#pendingDocs article {padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#pendingDocs p {margin:6px 0 10px}
+dialog.pdf-reader:has(.compare-pair) {width:96vw}
+.compare-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.compare-pair .reader {margin-top:10px}
+.compare-pair .page-scroll {height:60dvh}
+@media(max-width:740px){.compare-pair{grid-template-columns:minmax(0,1fr)}.compare-pair .page-scroll{height:34dvh}}

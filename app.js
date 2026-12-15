@@ -30,6 +30,8 @@ function leave(message = "") {
   el("query").value = el("category").value = el("assignment").value = "";
   marks = [];
   profile = null;
+  el("pendingDocs").replaceChildren();
+  el("dateAlerts").replaceChildren();
   for (const id of ["card", "docs", "activityReport", "employees"])
     el(id).replaceChildren();
   el("entryStatus").append(el("status"));
@@ -276,7 +278,7 @@ function render() {
       choice,
       node(
         "small",
-        [d.data.folha || d.issued, d.opened && "Aberto por " + d.opened]
+        [dateWarning(d), d.data.folha || d.issued, d.opened && "Aberto por " + d.opened]
           .filter(Boolean)
           .join(" · "),
       ),
@@ -371,6 +373,7 @@ async function openCard(d) {
     ),
     node("h2", data.nome || d.label),
   );
+  if (dateWarning(d)) card.prepend(node("p",dateWarning(d),"date-warning"));
   card.tabIndex = -1;
   card.focus({ preventScroll: true });
   if (matchMedia("(max-width: 760px)").matches)
@@ -450,7 +453,16 @@ async function openCard(d) {
       })
     );
     card.append(controls, stage);
-  } else if (session.role === "dono") actions.append(historyButton(path));
+  } else if (session.role === "dono") {
+    actions.append(historyButton(path));
+    for (const [role,label] of [["vendedor","Atendente"],["digitador","Operacional"]]) {
+      actions.append(button("Assinar como "+label,async()=>{
+        await api(path+"sign",{role});
+        await refresh();
+        if(selectedDocument===d.id) await openCard(d);
+      }));
+    }
+  }
   actions.prepend(...pdfActions(d, path));
   if (d.bytes) actions.append(node("small", "Registrado · " + Math.ceil(d.bytes / 1024) + " KB"));
   el("card").scrollTop = 0;
@@ -511,6 +523,7 @@ async function refresh() {
   el("tenantName").textContent = me.company?.name || me.name;
   render();
   renderDashboard();
+  drawDates();
   drawDirectory();
   await updateWorkspace(me);
 }
@@ -522,6 +535,7 @@ async function connect(data) {
 el("entryStatus").append(el("status"));
 form("login", async (data) => connect(await api("login", data)));
 function showRetention(s) {
+  showPending(s.pending).catch(report);
   el("retentionSummary").textContent = s.removed+" duplicatas removidas · "+s.saved.toLocaleString("pt-BR")+" bytes economizados · "+s.pending+" exclusões pendentes. Prazo mínimo de "+s.days+" dias.";
 }
 el("redundancy").onchange = async ({target})=>{
@@ -657,3 +671,73 @@ start().catch(report).finally(() => {
 setInterval(() => {
   if (session) api("site/ping").catch(report);
 }, 5000);
+
+function dateWarning(d) {
+  if (!d.issued) return "Emissão não informada";
+  const now=new Date();
+  const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  const age=(today-Date.parse(d.issued))/86400000;
+  return age>7 ? "Emitido há "+age+" dias" : age<0 ? "Emissão futura" : "";
+}
+function drawDates(){
+  const area=el("dateAlerts"), alerts=docs.filter(dateWarning);
+  area.replaceChildren();
+  area.hidden=!alerts.length && !profile.storage?.pending;
+  if (profile.storage?.pending) area.append(button("Revisar exclusões pendentes ("+profile.storage.pending+")",()=>navigateWorkspace("profileView")));
+  if (profile.storage?.pending && profile.storage.nextDue)
+    area.append(node("span","Próxima exclusão a partir de "+new Date(profile.storage.nextDue).toLocaleString("pt-BR")));
+  if (!alerts.length) return;
+  const details=node("details");
+  details.append(node("summary","Avisos de data · "+alerts.length+" documentos com mais de 7 dias, sem data ou com emissão futura"));
+  details.ontoggle=()=>{
+    if(!details.open||details.children.length>1) return;
+    for(const doc of alerts) details.append(button((doc.data.nome||doc.label)+" · "+dateWarning(doc),async()=>{
+      navigateWorkspace("wikiView");
+      await openCard(doc);
+    }));
+  };
+  area.append(details);
+}
+let queueRevision=0;
+async function showPending(count) {
+  const rev=++queueRevision, area=el("pendingDocs");
+  if(profile?.storage) {profile.storage.pending=count;profile.storage.nextDue=null;drawDates();}
+  area.replaceChildren();
+  if(!count) return;
+  const rows=await api("retention");
+  if(rev!==queueRevision) return;
+  profile.storage.nextDue=rows[0]?.due;
+  drawDates();
+  for(const row of rows){
+    const item=node("article"), when=node("p"), actions=node("div","","doc-actions");
+    when.dataset.due=row.due;
+    item.append(node("strong",row.label),node("p",row.kind+" · "+(row.reason==="duplicate"?"Duplicata confirmada":"Versão mais antiga")),when,actions);
+    actions.append(button("Comparar PDFs",()=>comparePair(row)),button("Cancelar exclusão",async()=>{
+      if (!confirm("Manter este PDF e protegê-lo de futuras exclusões automáticas?")) return;
+      const result=await api("retention/cancel",{doc:row.doc,replacement:row.replacement});
+      showRetention(result);
+      el("storageResult").textContent="Exclusão cancelada. O documento está protegido.";
+    }));
+    area.append(item);
+  }
+  updateDeadlines();
+}
+function updateDeadlines(){
+  for(const line of document.querySelectorAll("#pendingDocs [data-due]")){
+    const due=Number(line.dataset.due), mins=Math.ceil((due-Date.now())/60000);
+    line.textContent="Exclusão a partir de "+new Date(due).toLocaleString("pt-BR")+" · "+(mins<=0?"Aguardando processamento":Math.floor(mins/1440)+" d "+Math.floor(mins%1440/60)+" h "+mins%60+" min restantes");
+  }
+}
+setInterval(updateDeadlines,30000);
+function comparePair(row){
+  const pair=node("div","","compare-pair");
+  const dialog=openPanel("Comparar documentos",pair);
+  for(const [id,label] of [[row.doc,"Marcado para exclusão"],[row.replacement,"Versão de referência"]]){
+    const doc=docs.find(d=>d.id===id);
+    const panel=node("section");
+    pair.append(panel);
+    panel.append(node("strong",label+" · "+(doc?.issued?.split("-").reverse().join("/")||"Sem data")));
+    if(doc) pdfActions(doc,"docs/"+id+"/",{dialog,panel});
+    else panel.append(node("p","Atualize o painel para carregar este PDF."));
+  }
+}

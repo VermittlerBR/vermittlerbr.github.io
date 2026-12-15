@@ -148,7 +148,7 @@
               </div>
               <button id="openWiki" type="button">Abrir carteira →</button>
             </div>
-            <div id="overviewArea"></div>
+            <div id="dateAlerts" hidden></div><div id="overviewArea"></div>
           </section>
           <section id="clientsView" hidden><div class="title"><h1>Carteira de clientes</h1></div>
             <section class="panel"><div class="filter-bar"><label>Pesquisar cliente<input type="search" id="clientQuery" placeholder="Nome, CPF, matrícula ou responsável"></label>
@@ -236,7 +236,7 @@
                 <small>Inclui arquivos já enviados e mantém a emissão mais recente de cada tipo de documento por CPF e matrícula. A exclusão no servidor é permanente.</small></span>
                 <input id="keepLatest" type="checkbox" role="switch" aria-label="Deletar documentos antigos" />
               </label>
-              <p id="retentionSummary"></p><small id="storageResult" role="status"></small>
+              <p id="retentionSummary"></p><div id="pendingDocs"></div><small id="storageResult" role="status"></small>
             </section>
             <form id="profileForm" class="panel">
               <div class="profile-header">
