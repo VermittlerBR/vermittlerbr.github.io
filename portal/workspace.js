@@ -5,6 +5,7 @@ let activeView = "documentsView",
 const routes = {
   documentsView: "visao-geral",
   wikiView: "documentos",
+  lookupView: "consulta-siape",
   clientsView: "carteira",
   activityView: "atividade",
   employeesView: "funcionarios",

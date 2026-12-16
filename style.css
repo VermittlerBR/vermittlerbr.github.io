@@ -318,3 +318,37 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 .eli-grid dt {font-size:12px;margin-bottom:4px}
 .lookup-result summary {cursor:pointer;font-weight:600}
 .lookup-result article {border-top:1px solid var(--line);padding:12px 0}
+
+/* Consulta SIAPE */
+#lookupView {min-width:0}
+#lookupForm {padding:16px 20px}
+#lookupOutput .lookup-result {border:0;margin:0}
+#lookupOutput .lookup-result>div:not(.panel-heading) {display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#lookupOutput .lookup-result>button {margin-top:16px}
+.si-head,.si-phone,.si-box dl>div,.si-extra dl>div {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.si-head {flex-wrap:wrap}
+.si-head h2 {margin:0;font-size:20px}
+.si-grid,.si-cards,.si-margins {display:grid;gap:14px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.si-box,.si-extra,.si-margins>div {min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.si-box h3 {background:var(--raised);padding:12px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+.si-box dl,.si-extra dl {margin:0}
+.si-box dl>div,.si-extra dl>div,.si-phone {padding:8px 16px;min-height:38px;font-size:13px}
+.si-box dl>div:nth-child(even),.si-extra dl>div:nth-child(even),.si-scroll tbody tr:nth-child(even){background:var(--input)}
+.si-box dd,.si-extra dd {text-align:right;font-weight:600;max-width:64%}
+.si-extra {padding:0}
+.si-extra summary {color:var(--accent);padding:12px 16px}
+.si-extra[open] summary {border-bottom:1px solid var(--line)}
+.si-cards,.si-margins {grid-template-columns:repeat(2,minmax(0,1fr))}
+.si-margins>div {padding:15px;display:grid;align-content:center;gap:6px;background:linear-gradient(115deg,var(--tint),var(--paper));border-color:#53313b}
+.si-margins strong {font-size:20px;font-variant-numeric:tabular-nums}
+.si-margins small:first-child {color:#ffbbcc;font-weight:600}
+.si-phone {border-bottom:1px solid var(--line);flex-wrap:wrap}
+.si-phone button {font-size:12px;min-height:28px;padding:4px 10px;background:var(--raised);color:var(--ink)}
+.si-scroll {overflow:auto;max-height:480px;scrollbar-width:thin}
+.si-scroll th,.si-scroll td {white-space:nowrap;padding:11px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+.si-scroll th {position:sticky;top:0;background:var(--paper);z-index:1}
+.si-scroll img {width:25px;height:25px;object-fit:contain;vertical-align:middle;margin-right:9px}
+#lookupOutput .si-box p {padding:8px 16px}
+#lookupOutput .si-totals {color:var(--ink);font-weight:600;white-space:pre-wrap}
+@media(max-width:1040px){.si-cards,.si-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.si-margins{grid-template-columns:minmax(0,1fr)}#lookupForm label{flex-basis:100%}.si-box dl>div,.si-extra dl>div{padding:8px 10px}}
