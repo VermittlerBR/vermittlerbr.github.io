@@ -729,7 +729,7 @@ function dateWarning(d) {
   const now=new Date();
   const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   const age=(today-Date.parse(d.issued))/86400000;
-  return age>7 ? "Emitido há "+age+" dias" : age<0 ? "Emissão futura" : "";
+  return age<0 ? "Emissão futura" : "";
 }
 function drawDates(){
   const area=el("dateAlerts"), alerts=docs.filter(dateWarning);
@@ -740,7 +740,7 @@ function drawDates(){
     area.append(node("span","Próxima exclusão a partir de "+new Date(profile.storage.nextDue).toLocaleString("pt-BR")));
   if (!alerts.length) return;
   const details=node("details");
-  details.append(node("summary","Avisos de data · "+alerts.length+" documentos com mais de 7 dias, sem data ou com emissão futura"));
+  details.append(node("summary","Avisos de data · "+alerts.length+" documentos sem data ou com emissão futura"));
   details.ontoggle=()=>{
     if(!details.open||details.children.length>1) return;
     for(const doc of alerts) details.append(button((doc.data.nome||doc.label)+" · "+dateWarning(doc),async()=>{

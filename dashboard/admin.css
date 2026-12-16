@@ -281,3 +281,8 @@ main #entry:not(.signed-in) {
     flex-wrap: wrap;
   }
 }
+#logoCatalog{margin:16px 0}
+#logoCatalog summary{cursor:pointer;font-weight:600}
+#logoCatalog input{margin:14px 0;width:100%}
+.logo-list{display:grid;grid-template-columns:1fr auto;gap:10px 16px;max-height:330px;overflow:auto;scrollbar-width:thin}
+.logo-list a{color:inherit;overflow-wrap:anywhere}

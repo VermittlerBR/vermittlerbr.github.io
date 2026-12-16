@@ -352,3 +352,13 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 #lookupOutput .si-totals {color:var(--ink);font-weight:600;white-space:pre-wrap}
 @media(max-width:1040px){.si-cards,.si-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.si-margins{grid-template-columns:minmax(0,1fr)}#lookupForm label{flex-basis:100%}.si-box dl>div,.si-extra dl>div{padding:8px 10px}}
+.si-box h3 {display:flex;align-items:center;gap:9px}
+.si-box h3 svg {width:18px;height:18px;stroke:#ff7096;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.si-controls,.si-summary {display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;padding:15px 16px}
+.si-controls label,.si-summary>div {display:grid;gap:7px;min-width:0;color:var(--muted);font-size:13px}
+.si-controls :is(input,select){width:100%;min-width:0;margin:0;font-variant-numeric:tabular-nums}
+.si-summary {background:var(--tint);border-block:1px solid var(--line)}
+.si-summary strong {color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.si-summary strong,.si-controls label {overflow-wrap:anywhere}
+.si-scroll input[type=checkbox] {width:17px;height:17px;accent-color:#d7004b;cursor:pointer}
+@media(max-width:760px){.si-controls,.si-summary{grid-template-columns:1fr 1fr}.si-controls label:first-child,.si-summary>div:first-child{grid-column:1/-1}}

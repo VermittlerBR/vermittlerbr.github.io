@@ -9,9 +9,35 @@ async function loadAgents(){
   if(!adminToken||!report||agentsLoading)return;
   agentsLoading=true;
   try{
-    const {agents,queues}=await post("admin/agents");
+    const {agents,queues,logos=[]}=await post("admin/agents");
     const area=el("agentList");
     area.replaceChildren();
+    if(el("logoCatalog")?.dataset.count!==String(logos.length)){
+      const catalog=node("details",null,"panel");
+      catalog.append(node("summary","Logos dos bancos · "+logos.length));
+      const list=node("div",null,"logo-list"),filter=node("input");
+      filter.placeholder="Buscar banco ou código";
+      filter.setAttribute("aria-label",filter.placeholder);
+      function draw(){
+        list.replaceChildren();
+        for(const {path,first_seen} of logos){
+          if(!path.toLowerCase().includes(filter.value.toLowerCase().trim()))continue;
+          const link=node("a",path);
+          link.href="https://sistema.consigbr.com/logo-bancos/"+path;
+          link.target="_blank";link.rel="noopener noreferrer";
+          list.append(link,node("small",new Date(first_seen).toLocaleDateString("pt-BR")));
+        }
+        if(!list.children.length)list.append(node("p","Nenhuma logo encontrada."));
+      }
+      filter.oninput=draw;
+      draw();
+      catalog.append(filter,list);
+      area.before(catalog);
+      const old=el("logoCatalog");
+      if(old){catalog.open=old.open;filter.value=old.querySelector("input").value;draw();old.remove();}
+      catalog.id="logoCatalog";
+      catalog.dataset.count=String(logos.length);
+    }
     for(const company of report.companies){
       const q=queues.filter(x=>x.tenant===company.id);
       const count=(state,priority)=>q.filter(x=>x.state===state&&(priority===undefined||x.priority===priority)).reduce((a,x)=>a+x.n,0);
@@ -47,4 +73,4 @@ el("agentForm").onsubmit=async e=>{
 };
 document.querySelector('[data-view="adminAgents"]').addEventListener("click",()=>loadAgents());
 setInterval(()=>{if(!document.hidden&&!el("adminAgents").hidden)loadAgents()},15000);
-window.addEventListener("admin-session",()=>{el("agentList").replaceChildren();el("agentCompany").replaceChildren();});
+window.addEventListener("admin-session",()=>{el("logoCatalog")?.remove();el("agentList").replaceChildren();el("agentCompany").replaceChildren();});
