@@ -70,25 +70,44 @@ function renderLookup(root,d,at,previous,compact=false){
     icon.append(path);heading.prepend(icon);box.append(heading);
     return box;
   }
-  function pairs(values){
+  const grid=node("section",null,"si-record");
+  grid.setAttribute("aria-label","Ficha do cliente");
+  const updated=node("small",stamp,"si-stamp");
+  function fields(items){
     const list=node("dl");
-    for(const [label,value] of values){
+    for(const [label,value,copy] of items){
       if(show(value)==="—")continue;
-      const row=node("div");
-      row.append(node("dt",label),node("dd",show(value)));
-      list.append(row);
+      const field=node("div"),dd=node("dd",show(value));
+      if(copy){
+        const action=button("",async()=>{
+          try{await navigator.clipboard.writeText(String(value));panelNotice(label+" copiado.");}
+          catch{panelNotice("Selecione o texto para copiar.");}
+        });
+        action.className="si-copy";
+        action.title="Copiar "+label.toLowerCase();
+        action.setAttribute("aria-label",action.title);
+        dd.append(action);
+      }
+      field.append(node("dt",label),dd);
+      list.append(field);
     }
     return list;
   }
-  const header=node("div",null,"si-head");
-  header.append(node("h2",d.name),node("small",stamp));
-  const personal=group("Dados pessoais"), side=group("Vínculo e remuneração");
-  personal.append(pairs([["CPF",displayCpf],["Matrícula",d.reg],["Órgão",d.org],["Cidade",d.city],["Valor bruto",d.gross],["Líquida compulsória",d.compulsory],["Líquida facultativa",d.free]]));
-  side.append(pairs([["Nascimento",d.birth],["Bloqueado",d.blocked],["Situação",d.status],["Pensão",d.pension],["Regime jurídico",d.legal],["Base",d.base],["Desconto",d.discount],["Líquida cartão",d.card],["Líquida cartão benefício",d.benefitCard]]));
-  const grid=node("div",null,"si-grid");
-  grid.append(personal,side);
-  personal.append(pairs([["Endereço",d.address],["Bairro",d.district],["CEP",d.zip],["Mãe",d.mother]]));
-  side.append(pairs([["Banco",d.bank],["Tipo de conta",d.accountType],["Agência",d.branch],["Conta",d.account]]));
+  function line(left,right){
+    const row=node("div",null,"si-line");
+    row.append(fields(left),fields(right));
+    if(row.querySelector("dd"))grid.append(row);
+  }
+  line([["Nome",d.name,true]],[["Nascimento",d.birth],["Bloqueado",d.blocked]]);
+  line([["CPF",displayCpf,true]],[["Situação",d.status]]);
+  line([["Matrícula",d.reg,true]],[["Pensão",d.pension]]);
+  line([["Órgão",d.org]],[["Regime jurídico",d.legal]]);
+  line([["Cidade",d.city],["Valor bruto",d.gross]],[["Base",d.base],["Desconto",d.discount]]);
+  line([["Líquida compulsória",d.compulsory],["Líquida facultativa",d.free]],[["Líquida cartão",d.card],["Líquida cartão benefício",d.benefitCard]]);
+  line([["Endereço",d.address]],[["Bairro",d.district],["CEP",d.zip]]);
+  line([["Mãe",d.mother]],[["Banco",d.bank]]);
+  line([["Tipo de conta",d.accountType]],[["Agência",d.branch],["Conta",d.account]]);
+  grid.append(updated);
   const middle=node("div",null,"si-grid"),margins=node("div",null,"si-margins");
   for(const [label,value,caption] of [
     ["Margem consignável",d.loanMargin,"Liberando "+show(d.released)],
@@ -108,7 +127,7 @@ function renderLookup(root,d,at,previous,compact=false){
   }
   if(!d.phones?.length)phones.append(node("p","Sem telefones informados."));
   middle.append(margins,phones);
-  root.replaceChildren(header,grid,middle);
+  root.replaceChildren(grid,middle);
   function bankCell(td,value){
     const code=value.match(/^\d{1,4}/)?.[0];
     const bank=bankPatterns.find(b=>code&&b.code===code.padStart(3,"0"))||
@@ -137,15 +156,29 @@ function renderLookup(root,d,at,previous,compact=false){
     if(lines.length)box.append(node("p",lines.join("   ·   "),"si-totals"));
   }
   const base=[["Banco","bank"],["Contrato","number"]];
-  const totals=d.totals?.refin||[];
-  table("Contratos",[["Banco","bankName"],["Contrato","number"],["Parcela",c=>brl(c.amount)],["Parcelas",progress],["Taxa estimada","estimatedRate"],["Valor bruto",c=>c.displayGross||brl(c.gross)],["Quitação simulada","estimatedSettlement"],["Valor liberado","released"],["Situação","status"],["Taxa registrada","rate"],["Quitação registrada",c=>brl(c.settlement)],["Início","start"],["Fim","end"],["Inclusão","included"],["Empréstimo",c=>brl(c.loan)],["Coeficiente","coefficient"]],d.contracts,totals.map((v,i)=>[v,"Parcelas "+v,"Restantes "+v,"Bruto "+v,"Quitação "+v,"Liberado "+v][i]));
+  const inactive=c=>/\b(?:suspens|suspend|exclu)/i.test(c.status||"");
+  const contracts=d.contracts.filter(c=>!inactive(c));
+  const excluded=[...(d.excluded||[]),...d.contracts.filter(inactive).map(c=>({
+    bank:c.bankName||c.bank,number:c.number,amount:brl(c.amount),reason:c.status
+  }))];
+  const totals=contracts.length===d.contracts.length?d.totals?.refin||[]:[];
+  table("Contratos",[["Banco","bankName"],["Contrato","number"],["Parcela",c=>brl(c.amount)],["Parcelas",progress],["Taxa estimada","estimatedRate"],["Valor bruto",c=>c.displayGross||brl(c.gross)],["Quitação simulada","estimatedSettlement"],["Valor liberado","released"],["Situação","status"],["Taxa registrada","rate"],["Quitação registrada",c=>brl(c.settlement)],["Início","start"],["Fim","end"],["Inclusão","included"],["Empréstimo",c=>brl(c.loan)],["Coeficiente","coefficient"]],contracts,totals.map((v,i)=>[v,"Parcelas "+v,"Restantes "+v,"Bruto "+v,"Quitação "+v,"Liberado "+v][i]));
   const cards=node("div",null,"si-cards");
   for(const [type,label] of [["RMC","Cartão consignável"],["RCC","Cartão benefício"]]){
     table(label+" · "+type,[...base,["Valor da parcela","amount"]],(d.cards||[]).filter(c=>c.type===type));
     cards.append(root.lastElementChild);
   }
   root.append(cards);
-  if(d.excluded?.length)table("Contratos fora da simulação",[...base,["Parcela","amount"],["Motivo","reason"]],d.excluded);
+  if(excluded.length){
+    const details=node("details",null,"si-inactive");
+    const title="Contratos suspensos ou excluídos";
+    details.append(node("summary",title+" ("+excluded.length+")"));
+    table(title,[...base,["Parcela","amount"],["Motivo","reason"]],excluded);
+    const box=root.lastElementChild;
+    box.querySelector("h3").remove();
+    details.append(box);
+    root.append(details);
+  }
   const sim=group("Simulador de portabilidade"),controls=node("div",null,"si-controls");
   const offers=d.offers||[];
   function field(label,input){
@@ -182,7 +215,7 @@ function renderLookup(root,d,at,previous,compact=false){
     }
     const cents=v=>Math.round(v*100)/100;
     const rows=[];
-    for(const c of d.contracts){
+    for(const c of contracts){
       const amount=number(c.amount),balance=number(c.estimatedSettlement||c.settlement);
       if(!(amount>0&&balance>=0))continue;
       const rate=number(c.estimatedRate||c.rate),paid=number(c.total);

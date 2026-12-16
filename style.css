@@ -325,19 +325,12 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 #lookupOutput .lookup-result {border:0;margin:0}
 #lookupOutput .lookup-result>div:not(.panel-heading) {display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
 #lookupOutput .lookup-result>button {margin-top:16px}
-.si-head,.si-phone,.si-box dl>div,.si-extra dl>div {display:flex;justify-content:space-between;align-items:center;gap:10px}
-.si-head {flex-wrap:wrap}
-.si-head h2 {margin:0;font-size:20px}
+.si-phone {display:flex;justify-content:space-between;align-items:center;gap:10px}
 .si-grid,.si-cards,.si-margins {display:grid;gap:14px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
 .si-box,.si-extra,.si-margins>div {min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .si-box h3 {background:var(--raised);padding:12px 16px;font-size:14px;border-bottom:1px solid var(--line)}
-.si-box dl,.si-extra dl {margin:0}
-.si-box dl>div,.si-extra dl>div,.si-phone {padding:8px 16px;min-height:38px;font-size:13px}
-.si-box dl>div:nth-child(even),.si-extra dl>div:nth-child(even),.si-scroll tbody tr:nth-child(even){background:var(--input)}
-.si-box dd,.si-extra dd {text-align:right;font-weight:600;max-width:64%}
-.si-extra {padding:0}
-.si-extra summary {color:var(--accent);padding:12px 16px}
-.si-extra[open] summary {border-bottom:1px solid var(--line)}
+.si-phone {padding:8px 16px;min-height:38px;font-size:13px}
+.si-scroll tbody tr:nth-child(even){background:var(--input)}
 .si-cards,.si-margins {grid-template-columns:repeat(2,minmax(0,1fr))}
 .si-margins>div {padding:15px;display:grid;align-content:center;gap:6px;background:linear-gradient(115deg,var(--tint),var(--paper));border-color:#53313b}
 .si-margins strong {font-size:20px;font-variant-numeric:tabular-nums}
@@ -376,10 +369,9 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 #lookupOutput .lookup-result {padding:8px 0 0}
 #lookupOutput .panel-heading {margin-bottom:4px}
 #lookupOutput .lookup-result>div:not(.panel-heading),.si-grid,.si-margins,.si-cards {gap:9px}
-.si-head h2 {font-size:18px}
 .si-box h3 {padding:6px 11px;font-size:13px;gap:7px}
 .si-box h3 svg {width:16px;height:16px}
-.si-box dl>div,.si-phone {padding:5px 10px;min-height:30px;line-height:1.35;gap:6px}
+.si-phone {padding:5px 10px;min-height:30px;line-height:1.35;gap:6px}
 .si-box dd {min-width:0;overflow-wrap:anywhere}
 .si-margins>div {padding:9px 12px;gap:2px}
 .si-margins strong {font-size:18px}
@@ -391,18 +383,8 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 .si-controls label,.si-summary>div {gap:2px}
 .si-summary strong {font-size:16px}
 @container (min-width:820px) {
-  .si-head + .si-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
   .si-grid:has(.si-margins) {grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
   .si-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .si-grid .si-box:has(dl) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
-  .si-grid .si-box h3 {grid-column:1/-1}
-  .si-box dl {display:contents}
-  .si-box dl>div {flex-wrap:wrap;align-content:center;gap:2px 6px;border-bottom:1px solid var(--line);font-size:12.5px}
-  .si-box dl dd {max-width:100%;margin-left:auto}
-  .si-box dl>div:nth-child(even) {background:transparent}
-  .si-box:first-child dl:first-of-type>div:nth-child(3),
-  .si-box:first-child dl:last-of-type>div:is(:first-child,:last-child),
-  .si-box:nth-child(2) dl:first-of-type>div:nth-child(5) {grid-column:1/-1;background:var(--input)}
   .si-summary>div {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 }
 @container (max-width:819px) {
@@ -414,16 +396,60 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
   #lookupForm label {flex-basis:100%}
   #lookupForm button {flex:1;min-height:38px}
   .si-phone button {min-height:34px}
-  .si-head {gap:3px}
-  .si-box dl>div {font-size:13px}
   .si-margins {grid-template-columns:repeat(2,minmax(0,1fr))}
   .si-margins>div {padding:8px}
   .si-margins strong {font-size:16px}
 }
 @container (min-width:620px) and (max-width:819px) {
-  .si-head + .si-grid,.si-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
   .si-grid:has(.si-margins) {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .si-phone {padding-inline:8px}
   .si-margins>div {padding:7px}
+  .si-margins strong {font-size:16px}
+}
+
+/* Ficha SIAPE em linhas, com duas áreas alinhadas como na ficha de origem. */
+#lookupOutput .lookup-result>div:not(.panel-heading) {gap:22px}
+#lookupOutput .panel-heading {margin:4px 0 10px}
+.si-record {min-width:0;font-variant-numeric:tabular-nums}
+.si-line {display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px}
+.si-line dl {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.si-line dl>div {display:flex;align-items:center;align-content:center;flex-wrap:wrap;gap:2px 9px;padding:7px 10px;min-height:36px;line-height:1.4}
+.si-line:nth-child(odd) dl>div {background:var(--raised)}
+.si-line dt {font-size:13px;color:#c0c6d2}
+.si-line dd {font-weight:650;font-size:14px;min-width:0;margin:0;color:var(--ink);overflow-wrap:anywhere}
+.si-line:first-child dd {font-size:15px}
+.si-stamp {display:block;text-align:right;margin-top:6px}
+.si-copy {display:inline-block;vertical-align:middle;position:relative;min-height:22px;width:24px;padding:0;margin-left:4px;background:transparent;border:0;color:var(--muted)}
+.si-copy::before,.si-copy::after {content:"";position:absolute;inset:4px 6px 7px 9px;border:1.5px solid currentColor;border-radius:2px}
+.si-copy::after {inset:8px 10px 3px 5px;border-right:0;border-top:0}
+.si-copy:hover {background:var(--tint);color:var(--accent)}
+.si-box {border:0;background:none;border-radius:0;overflow:visible}
+.si-box h3 {padding:0 0 9px;background:none;border:0;font-size:15px}
+.si-grid,.si-cards {gap:20px}
+.si-margins {gap:1px;background:var(--line);border-radius:8px;overflow:hidden}
+.si-margins>div {border:0;border-radius:0;padding:12px 14px;background:var(--paper);gap:4px}
+.si-margins strong {font-size:19px}
+.si-phone {min-height:36px;border:0}
+.si-phone:nth-child(even),.si-scroll tbody tr:nth-child(odd) {background:var(--paper)}
+.si-scroll th {background:var(--raised);color:#cbd0dd}
+.si-scroll :is(th,td) {padding:8px 10px;border:0}
+.si-inactive {border-block:1px solid var(--line)}
+.si-inactive summary {padding:11px 2px;color:#d5d9e4;font-size:14px}
+.si-inactive summary::marker {color:var(--accent)}
+.si-inactive summary:hover {color:var(--accent)}
+.si-inactive .si-scroll {margin-bottom:12px}
+.si-controls {padding:0 0 12px}
+.si-summary {border:0;padding:10px 12px;background:var(--paper)}
+@container (max-width:900px) {
+  .si-line {gap:8px;grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+  .si-line dl {gap:5px}
+  .si-line dl>div {padding:6px 8px}
+}
+@container (max-width:680px) {
+  .si-line {grid-template-columns:minmax(0,1fr);gap:0}
+  .si-line dl:empty {display:none}
+  .si-line dl>div {min-height:34px}
+  .si-stamp {text-align:left}
+  .si-margins>div {padding:9px}
   .si-margins strong {font-size:16px}
 }
