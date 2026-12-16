@@ -4,6 +4,52 @@ let session,
   profile,
   docs = [],
   marks = [];
+let markRevision = null, markEpoch = 0;
+function paintMarks() {
+  const mine = new Set(marks.filter(m=>m.mine).map(m=>m.client));
+  for (const d of docs) d.mine = mine.has(d.client);
+  for (const c of flowClients.values()) c.assigned=mine.has(c.client);
+  const client = docs.find(d=>d.id===selectedDocument)?.client;
+  if (client) {
+    el("card").querySelector(".assignment-strip")?.replaceWith(assignmentStrip(client));
+    for(const b of el("card").querySelectorAll("[data-sign]")) {
+      if(marks.some(m=>m.client===client && m.role===b.dataset.sign && m.mine)){
+        b.textContent=b.dataset.done;
+        b.disabled=true;
+      }
+    }
+    drawCaseState(client);
+  }
+  render();
+  drawDirectory();
+  renderDashboard();
+}
+function signButton(d,role,label) {
+  const b=node("button",label);
+  b.type="button";
+  b.dataset.sign=role;
+  b.dataset.done=role==="vendedor"?"Assinado como Atendente":"Assinado como Operacional";
+  if(marks.some(m=>m.client===d.client && m.role===role && m.mine)){
+    b.disabled=true;
+    b.textContent=b.dataset.done;
+  }
+  b.onclick=async()=>{
+    b.disabled=true;
+    b.textContent="Assinando…";
+    try {
+      const result=await api("docs/"+d.id+"/sign",{role});
+      const rows=result.marks || (await api("marks")).filter(m=>m.client===d.client);
+      ++markEpoch;
+      marks=marks.filter(m=>m.client!==d.client).concat(rows);
+      paintMarks();
+    } catch(e){
+      b.disabled=false;
+      b.textContent=label;
+      report(e);
+    }
+  };
+  return b;
+}
 let selectedDocument = null;
 let cardRequest = 0;
 let refreshRequest = 0;
@@ -442,11 +488,7 @@ async function openCard(d) {
   }
   if (session.role !== "dono" && profile.permissions?.manage !== false) {
     controls.append(
-      button("Assinar atendimento", async () => {
-        await api(path + "sign", {});
-        await refresh();
-        if (selectedDocument === d.id && activeView === "wikiView") await openCard(d);
-      }),
+      signButton(d,session.role,"Assinar atendimento"),
       button("Concluir meu atendimento", async () => {
         await api(path + "complete", {});
         stage.textContent = "Atendimento concluído.";
@@ -456,11 +498,7 @@ async function openCard(d) {
   } else if (session.role === "dono") {
     actions.append(historyButton(path));
     for (const [role,label] of [["vendedor","Atendente"],["digitador","Operacional"]]) {
-      actions.append(button("Assinar como "+label,async()=>{
-        await api(path+"sign",{role});
-        await refresh();
-        if(selectedDocument===d.id) await openCard(d);
-      }));
+      actions.append(signButton(d,role,"Assinar como "+label));
     }
   }
   actions.prepend(...pdfActions(d, path));
@@ -469,7 +507,7 @@ async function openCard(d) {
 }
 async function refresh() {
   const request = ++refreshRequest;
-  const [records, assigned, me] = await Promise.all([
+  const [records, assigned, me, ping] = await Promise.all([
     api("docs"),
     api("marks"),
     api("me"),
@@ -499,6 +537,8 @@ async function refresh() {
   if (categories.includes(previous)) categorySelect.value = previous;
   if (!categories.includes(overviewCategory)) overviewCategory = "";
   marks = assigned;
+  markRevision=ping.revision;
+  ++markEpoch;
   el("accountName").textContent = me.name;
   el("profile").textContent = roleName[me.role] || me.role;
   el("avatar").hidden = !me.photo;
@@ -669,7 +709,16 @@ start().catch(report).finally(() => {
   if (el("desk").hidden) el("entry").hidden = false;
 });
 setInterval(() => {
-  if (session) api("site/ping").catch(report);
+  if (session) api("site/ping").then(async({revision})=>{
+    if (revision==null || revision===markRevision || !profile) return;
+    const epoch=markEpoch;
+    const rows=await api("marks");
+    if(epoch!==markEpoch) return;
+    markRevision=revision;
+    marks=rows;
+    paintMarks();
+    if(activeView==="activityView") await loadView();
+  }).catch(report);
 }, 5000);
 
 function dateWarning(d) {
