@@ -362,3 +362,68 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 .si-summary strong,.si-controls label {overflow-wrap:anywhere}
 .si-scroll input[type=checkbox] {width:17px;height:17px;accent-color:#d7004b;cursor:pointer}
 @media(max-width:760px){.si-controls,.si-summary{grid-template-columns:1fr 1fr}.si-controls label:first-child,.si-summary>div:first-child{grid-column:1/-1}}
+
+/* Consulta SIAPE — densidade ajustada à largura disponível na área de trabalho. */
+.workspace-content:has(> #lookupView:not([hidden])) {padding-block:12px 26px;padding-inline:clamp(12px,1.6vw,26px)}
+.workspace-content:has(> #lookupView:not([hidden])) .workspace-topline {margin-bottom:10px;padding-bottom:8px}
+#lookupView {container-type:inline-size;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 20px}
+#lookupView .title {margin:0}
+#lookupView h1 {font-size:23px}
+#lookupForm {padding:8px 10px;gap:8px;align-items:center;margin:0}
+#lookupForm label {display:flex;align-items:center;white-space:nowrap;gap:10px}
+#lookupForm :is(input,button),.si-controls :is(input,select) {min-height:34px;padding:6px 10px}
+#lookupOutput {grid-column:1/-1;min-width:0}
+#lookupOutput .lookup-result {padding:8px 0 0}
+#lookupOutput .panel-heading {margin-bottom:4px}
+#lookupOutput .lookup-result>div:not(.panel-heading),.si-grid,.si-margins,.si-cards {gap:9px}
+.si-head h2 {font-size:18px}
+.si-box h3 {padding:6px 11px;font-size:13px;gap:7px}
+.si-box h3 svg {width:16px;height:16px}
+.si-box dl>div,.si-phone {padding:5px 10px;min-height:30px;line-height:1.35;gap:6px}
+.si-box dd {min-width:0;overflow-wrap:anywhere}
+.si-margins>div {padding:9px 12px;gap:2px}
+.si-margins strong {font-size:18px}
+.si-phone button {padding:4px 9px;min-height:26px}
+.si-scroll :is(th,td) {padding:6px 9px}
+.si-scroll img {width:22px;height:22px;margin-right:6px}
+#lookupOutput .si-box p {margin:0;padding:7px 10px}
+.si-controls,.si-summary {padding:8px 11px;gap:10px}
+.si-controls label,.si-summary>div {gap:2px}
+.si-summary strong {font-size:16px}
+@container (min-width:820px) {
+  .si-head + .si-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .si-grid:has(.si-margins) {grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .si-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .si-grid .si-box:has(dl) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+  .si-grid .si-box h3 {grid-column:1/-1}
+  .si-box dl {display:contents}
+  .si-box dl>div {flex-wrap:wrap;align-content:center;gap:2px 6px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .si-box dl dd {max-width:100%;margin-left:auto}
+  .si-box dl>div:nth-child(even) {background:transparent}
+  .si-box:first-child dl:first-of-type>div:nth-child(3),
+  .si-box:first-child dl:last-of-type>div:is(:first-child,:last-child),
+  .si-box:nth-child(2) dl:first-of-type>div:nth-child(5) {grid-column:1/-1;background:var(--input)}
+  .si-summary>div {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+}
+@container (max-width:819px) {
+  #lookupView .title,#lookupForm {grid-column:1/-1}
+  #lookupView .title {margin-bottom:8px}
+  .si-grid,.si-cards {grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:550px) {
+  #lookupForm label {flex-basis:100%}
+  #lookupForm button {flex:1;min-height:38px}
+  .si-phone button {min-height:34px}
+  .si-head {gap:3px}
+  .si-box dl>div {font-size:13px}
+  .si-margins {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .si-margins>div {padding:8px}
+  .si-margins strong {font-size:16px}
+}
+@container (min-width:620px) and (max-width:819px) {
+  .si-head + .si-grid,.si-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .si-grid:has(.si-margins) {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .si-phone {padding-inline:8px}
+  .si-margins>div {padding:7px}
+  .si-margins strong {font-size:16px}
+}
