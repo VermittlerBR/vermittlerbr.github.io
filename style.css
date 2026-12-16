@@ -306,3 +306,15 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
 :is(#keepLatest,#redundancy):checked::before { transform:translateX(18px); }
 :is(#keepLatest,#redundancy):focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
 @media(forced-colors:active) { :is(#keepLatest,#redundancy) { appearance:auto; } :is(#keepLatest,#redundancy)::before { display:none; } }
+.eli-search,#agentForm,#agentList .panel {margin-bottom:18px}
+#lookupForm,#agentForm {display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+#lookupForm label,#agentForm label {flex:1 1 190px;min-width:0}
+#agentForm h2 {width:100%}
+.lookup-result,.agent-row {margin:14px 0;padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.lookup-result .panel-heading {flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lookup-result h3,.lookup-result dd {margin:0}
+.lookup-result p,.agent-row p {margin:6px 0;font-size:13px}
+.eli-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:14px}
+.eli-grid dt {font-size:12px;margin-bottom:4px}
+.lookup-result summary {cursor:pointer;font-weight:600}
+.lookup-result article {border-top:1px solid var(--line);padding:12px 0}

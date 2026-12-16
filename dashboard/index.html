@@ -73,6 +73,7 @@
               </button>
               <small>Gestão</small>
               <button data-view="adminUsers" data-icon="users">Usuários</button>
+              <button data-view="adminAgents">Servidores de consulta</button>
               <button data-view="adminLimits">Empresas e limites</button>
               <button data-view="adminPlans">Assinaturas</button>
               <button type="button" id="logout" hidden>Sair da conta</button>
@@ -188,6 +189,11 @@
               </div>
               <div id="subscriptions"></div>
             </section>
+            <section id="adminAgents" hidden>
+              <h1>Servidores de consulta</h1>
+              <form id="agentForm" class="panel"><h2>Vincular máquina</h2><label>Empresa<select id="agentCompany" required></select></label><label>Nome do servidor<input id="agentName" maxlength="60" placeholder="Linux Mint" required></label><button>Gerar chave</button></form>
+              <div id="agentList"></div>
+            </section>
             <section id="adminLimits" hidden>
               <h1>Empresas e limites</h1>
               <form id="retentionForm" class="manage-card">
@@ -219,5 +225,6 @@
     <script src="/portal/sections.js"></script>
     <script src="/charts.bundle.js"></script>
     <script src="/dashboard/admin.js"></script>
+    <script src="/dashboard/agents.js"></script>
   </body>
 </html>

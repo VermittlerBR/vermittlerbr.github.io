@@ -148,6 +148,10 @@
               </div>
               <button id="openWiki" type="button">Abrir carteira →</button>
             </div>
+            <section class="panel eli-search">
+              <form id="lookupForm"><label>Consultar CPF na Eli<input id="lookupCpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14" required></label><button>Consultar CPF</button></form>
+              <div id="lookupOutput" aria-live="polite"></div>
+            </section>
             <div id="dateAlerts" hidden></div><div id="overviewArea"></div>
           </section>
           <section id="clientsView" hidden><div class="title"><h1>Carteira de clientes</h1></div>
@@ -310,6 +314,7 @@
     <script src="/portal/bancos.js"></script>
     <script src="/portal/documents.js"></script>
     <script src="/portal/pdf.js"></script>
+    <script src="/portal/consultas.js"></script>
     <script src="./app.js"></script>
     <script src="/portal/workspace.js"></script>
   </body>

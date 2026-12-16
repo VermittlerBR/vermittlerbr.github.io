@@ -430,6 +430,9 @@ async function openCard(d) {
   caseState.id = "caseState";
   card.append(assignmentStrip(d.client), caseState, actions);
   drawCaseState(d.client);
+  const external=node("div");
+  card.append(external);
+  lookupPanel(external,{doc:d.id});
   const stage = node("small");
   stage.setAttribute("role", "status");
   const identity = data.identificação || {};

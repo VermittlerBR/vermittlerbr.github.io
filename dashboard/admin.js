@@ -321,6 +321,7 @@ async function refresh() {
     const data = await post("admin/overview");
     if (!adminToken || token !== adminToken || request !== latest) return;
     report = data;
+    agentSetup();
     const r=data.retention;
     if (r) {
       el("retentionDays").value=r.days;
