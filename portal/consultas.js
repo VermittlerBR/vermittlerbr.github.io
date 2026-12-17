@@ -6,10 +6,11 @@ function lookupPanel(container,identity,request=false){
   const retry=button("Consultar novamente",()=>load(true));
   retry.className="secondary";retry.hidden=true;
   box.append(title,content,retry);
-  let loading=false;
+  let loading=false,startedAt=Date.now();
   async function load(start){
     if(loading || !box.isConnected)return;
     loading=true;
+    if(start)startedAt=Date.now();
     retry.hidden=true;
     try{
       const r=await api("lookups",{...identity,request:start});
@@ -25,7 +26,11 @@ function lookupPanel(container,identity,request=false){
       if(r.expiresAt)state.textContent+=" · Válida até "+new Date(r.expiresAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
       retry.hidden=!!r.expiresAt||waiting||r.state==="unavailable"||profile?.permissions?.manage===false;
       retry.textContent=r.state==="idle"?"Consultar CPF":"Consultar novamente";
-      if(waiting)setTimeout(()=>load(false),document.hidden?30000:5000);
+      if(waiting){
+        const active=r.state==="running"||r.availability==="ready";
+        const delay=active&&Date.now()-startedAt<20000?(r.state==="running"?2000:3000):5000;
+        setTimeout(()=>load(false),document.hidden?30000:delay);
+      }
     }catch(e){state.textContent=e.message;retry.hidden=false;}
     finally{loading=false;}
   }
