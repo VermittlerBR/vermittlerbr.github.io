@@ -102,5 +102,3 @@
 [data-theme=claro] .basic-contracts td:last-child small,[data-theme=claro] .basic-contracts .paid-count::before{color:var(--muted)}
 [data-theme=claro] #dateAlerts:not([hidden]){background:#fff4db;border-color:#eed59b;color:#654100}
 [data-theme=claro] .date-warning,[data-theme=claro] #pendingDocs [data-due]{color:#865300}
-#lookupOutput .match-choice{text-align:left;white-space:normal;line-height:1.6;padding:14px 18px;border-left:4px solid var(--ruby)}
-#lookupOutput .match-choice:hover{background:var(--tint)}

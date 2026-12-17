@@ -7,13 +7,13 @@ function lookupPanel(container,identity,request=false){
   retry.className="secondary";retry.hidden=true;
   box.append(title,content,retry);
   let loading=false,startedAt=Date.now();
-  async function load(start,choice){
+  async function load(start){
     if(loading || !box.isConnected)return;
     loading=true;
     if(start)startedAt=Date.now();
     retry.hidden=true;
     try{
-      const r=await api("lookups",{...identity,request:start,choice});
+      const r=await api("lookups",{...identity,request:start});
       if(!box.isConnected)return;
       const messages={waiting:r.priority?"Na fila · prioridade automática":"Aguardando agente",running:"Consultando a Eli…",idle:"Sem consulta",unavailable:"CPF ausente ou inválido",done:"Consulta concluída",failed:"Consulta não concluída"};
       const errors={ambiguous:"Mais de uma ficha encontrada. Consulte pelo CPF.",no_siape:"Nenhum vínculo SIAPE disponível para este CPF.",login:"Agente aguardando login",timeout:"Tempo de espera esgotado",mismatch:"Não foi possível confirmar a ficha com o dado informado. Confira a busca ou use o CPF.",layout:"Formato da página não reconhecido",not_found:"Cliente não encontrado"};
@@ -22,16 +22,6 @@ function lookupPanel(container,identity,request=false){
         state.textContent+=r.availability==="login"?" · Aguardando login na Eli":" · Servidor offline";
       const waiting=["waiting","running"].includes(r.state);
       content.replaceChildren();
-      if(r.choices){
-        state.textContent="Confirme o vínculo";
-        content.append(node("p","Uma matrícula pode pertencer a pessoas de órgãos diferentes. Confira o órgão, as iniciais e o final do CPF. Se o vínculo não estiver aqui, consulte por CPF ou telefone."));
-        for(const item of r.choices){
-          const option=button(item.org+"  ·  "+item.initials+"  ·  CPF final "+item.ending,()=>load(false,item.id));
-          option.className="secondary match-choice";
-          content.append(option);
-        }
-        return;
-      }
       if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc);
       if(r.expiresAt)state.textContent+=" · Válida até "+new Date(r.expiresAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
       retry.hidden=!!r.expiresAt||waiting||r.state==="unavailable"||profile?.permissions?.manage===false;
