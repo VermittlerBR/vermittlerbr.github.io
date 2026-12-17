@@ -5,8 +5,10 @@
     <link rel="icon" href="/rubi.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Consignações · Atendimento</title>
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./wiki.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/wiki.css" />
+    <link rel="stylesheet" href="/portal/temas.css" />
+    <script src="/portal/tema.js"></script>
   </head>
   <body>
     <header>
@@ -107,7 +109,7 @@
           <div id="navItems" class="nav-items">
             <span class="nav-heading">Atendimento</span>
             <button type="button" data-view="documentsView">Visão geral</button>
-            <button type="button" data-view="lookupView">Consulta SIAPE</button>
+            <button type="button" data-view="lookupView">Consulta de clientes</button>
             <button type="button" data-view="wikiView">Documentos</button>
             <button type="button" data-view="clientsView">
               Carteira de clientes
@@ -137,6 +139,7 @@
               <span>Atendimento</span><span aria-hidden="true">/</span
               ><strong id="currentSection">Visão geral</strong>
             </div>
+            <button type="button" class="theme-toggle secondary" data-theme-toggle>Tema claro</button>
             <button id="reload" class="secondary" type="button">
               Atualizar
             </button>
@@ -152,8 +155,17 @@
             <div id="dateAlerts" hidden></div><div id="overviewArea"></div>
           </section>
           <section id="lookupView" hidden>
-            <div class="title"><h1>Consulta SIAPE</h1></div>
-            <form id="lookupForm" class="panel"><label>CPF do cliente<input id="lookupCpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" required></label><button>Consultar CPF</button><button type="reset" class="secondary">Limpar</button></form>
+            <div class="client-bar">
+              <button id="backDesk" type="button" aria-label="Voltar ao painel"><img src="/rubi.svg" alt=""> Painel</button>
+              <form id="lookupForm">
+                <select id="lookupType" aria-label="Pesquisar por"><option value="cpf">CPF</option><option value="telefone">Telefone</option><option value="matricula">Matrícula</option></select>
+                <input id="lookupCpf" inputmode="numeric" autocomplete="off" aria-label="CPF" placeholder="000.000.000-00" maxlength="24" required>
+                <button type="submit" aria-label="Pesquisar cliente"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Consultar</button>
+                <button type="reset" class="secondary">Limpar</button>
+              </form>
+              <button type="button" class="theme-toggle secondary" data-theme-toggle>Tema claro</button>
+            </div>
+            <div class="client-heading"><h1>Consulta de clientes</h1><span>SIAPE</span></div>
             <div id="lookupOutput" aria-live="polite"></div>
           </section>
           <section id="clientsView" hidden><div class="title"><h1>Carteira de clientes</h1></div>
@@ -309,15 +321,16 @@
           minlength="12"
           autocomplete="new-password" /></label
     ></template>
-    <script src="./config.js"></script>
+    <script src="/config.js"></script>
     <script src="/portal/sections.js"></script>
     <script src="/charts.bundle.js"></script>
     <script src="/portal/dialog.js"></script>
     <script src="/portal/bancos.js"></script>
     <script src="/portal/documents.js"></script>
     <script src="/portal/pdf.js"></script>
+    <script src="/portal/busca.js"></script>
     <script src="/portal/consultas.js"></script>
-    <script src="./app.js"></script>
+    <script src="/app.js"></script>
     <script src="/portal/workspace.js"></script>
   </body>
 </html>

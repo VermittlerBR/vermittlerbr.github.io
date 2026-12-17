@@ -5,7 +5,7 @@ let activeView = "documentsView",
 const routes = {
   documentsView: "visao-geral",
   wikiView: "documentos",
-  lookupView: "consulta-siape",
+  lookupView: "consulta-clientes",
   clientsView: "carteira",
   activityView: "atividade",
   employeesView: "funcionarios",
@@ -32,6 +32,7 @@ function showWorkspace(view) {
   el("status").textContent = "";
 }
 function routeFromLocation() {
+  if(location.hash==="#consulta-siape"||(!location.hash&&location.pathname==="/consulta/"))return "lookupView";
   const view = Object.keys(routes).find(
     (id) => "#" + routes[id] === location.hash,
   );
@@ -41,14 +42,16 @@ function routeFromLocation() {
 }
 function navigateWorkspace(view) {
   if (!profile) return;
-  if (location.hash !== "#" + routes[view])
-    history.pushState(null, "", "#" + routes[view]);
+  const url=view==="lookupView"?"/consulta/":"/#"+routes[view];
+  if(location.pathname+location.hash!==url)history.pushState(null,"",url);
+  window.scrollTo(0,0);
   showWorkspace(view);
   loadView().catch(report);
 }
 for (const button of navButtons)
   button.onclick = () => navigateWorkspace(button.dataset.view);
-window.addEventListener("hashchange", () => {
+el("backDesk").onclick=()=>navigateWorkspace("documentsView");
+window.addEventListener("popstate", () => {
   if (profile) {
     showWorkspace(routeFromLocation());
     loadView().catch(report);
@@ -72,8 +75,7 @@ window.addEventListener("workspace-logout", () => {
   el("employeeUrl").value = "";
   el("inviteOutput").hidden = true;
   el("profileForm").reset();
-  if (Object.values(routes).includes(location.hash.slice(1)))
-    history.replaceState(null, "", location.pathname + location.search);
+  if (location.pathname==="/consulta/"||Object.values(routes).includes(location.hash.slice(1)))history.replaceState(null,"","/");
   showWorkspace("documentsView");
   document.title = "Atendimento · Vermittler";
 });

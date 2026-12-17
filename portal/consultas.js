@@ -16,7 +16,7 @@ function lookupPanel(container,identity,request=false){
       const r=await api("lookups",{...identity,request:start});
       if(!box.isConnected)return;
       const messages={waiting:r.priority?"Na fila · prioridade automática":"Aguardando agente",running:"Consultando a Eli…",idle:"Sem consulta",unavailable:"CPF ausente ou inválido",done:"Consulta concluída",failed:"Consulta não concluída"};
-      const errors={no_siape:"Nenhum vínculo SIAPE disponível para este CPF.",login:"Agente aguardando login",timeout:"Tempo de espera esgotado",mismatch:"CPF divergente. Dados descartados.",layout:"Formato da página não reconhecido",not_found:"Cliente não encontrado"};
+      const errors={ambiguous:"Mais de uma ficha encontrada. Consulte pelo CPF.",no_siape:"Nenhum vínculo SIAPE disponível para este CPF.",login:"Agente aguardando login",timeout:"Tempo de espera esgotado",mismatch:"Não foi possível confirmar a ficha com o dado informado. Confira a busca ou use o CPF.",layout:"Formato da página não reconhecido",not_found:"Cliente não encontrado"};
       state.textContent=errors[r.error]||messages[r.state];
       if(r.state==="waiting"&&!r.error && r.availability!=="ready")
         state.textContent+=r.availability==="login"?" · Aguardando login na Eli":" · Servidor offline";
@@ -40,6 +40,7 @@ function lookupPanel(container,identity,request=false){
 function renderLookup(root,d,at,previous,compact=false){
   const show=v=>v==null||v===""||/NaN|undefined/.test(String(v))?"—":String(v);
   const brl=v=>/^[-+]?\d+(\.\d+)?$/.test(v)?money(Number(v)):show(v);
+  document.getElementById("bankHint")?.remove();
   const displayCpf=String(d.cpf).replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4");
   const stamp=(previous?"Último resultado disponível · ":"Atualizado em ")+new Date(at).toLocaleString("pt-BR");
   if(compact){
@@ -51,9 +52,9 @@ function renderLookup(root,d,at,previous,compact=false){
       item.append(node("strong",(c.bankName||"Banco "+c.bank)+" · "+brl(c.amount)),node("p",progress(c)));
       details.append(item);
     }
-    root.append(details,button("Ver ficha SIAPE completa",()=>{
+    root.append(details,button("Ver consulta de clientes",()=>{
       navigateWorkspace("lookupView");
-      el("lookupCpf").value=displayCpf;
+      el("lookupType").value="cpf";configureSearch();el("lookupCpf").value=displayCpf;
       lookupPanel(el("lookupOutput"),{cpf:d.cpf});
     }));
     return;
@@ -84,6 +85,7 @@ function renderLookup(root,d,at,previous,compact=false){
     for(const [label,value,copy] of items){
       if(show(value)==="—")continue;
       const field=node("div"),dd=node("dd",show(value));
+      if(/-\s*(R\$\s*)?\d/.test(String(value))&&String(value).includes("R$"))dd.classList.add("loss");
       if(copy){
         const action=button("",async()=>{
           try{await navigator.clipboard.writeText(String(value));panelNotice(label+" copiado.");}
@@ -139,8 +141,27 @@ function renderLookup(root,d,at,previous,compact=false){
     const bank=bankPatterns.find(b=>code&&b.code===code.padStart(3,"0"))||
       bankPatterns.find(b=>b.match.test(norm(value)));
     const logo=node("img");
-    logo.alt="";logo.src="/portal/bancos/"+(bank?.key||"padrao")+".svg";
-    logo.title=value;td.append(logo,value);
+    const extra={"025":"025-alfa","254":"254-parana","465":/quero/i.test(value)?"465-queromaiscredito":"465-capitalconsig","1000":"1000-sabemi"};
+    logo.alt="";
+    logo.src="/portal/bancos/"+(extra[code]?extra[code]+".png":(bank?.key||"padrao")+".svg");
+    const trigger=node("button",null,"bank-trigger");
+    trigger.type="button";trigger.setAttribute("aria-label",value);
+    if(["daycoval","ifood","banpara","artta","paycash"].includes(bank?.key))trigger.classList.add("on-dark");
+    trigger.append(logo);
+    function hide(){document.getElementById("bankHint")?.remove();}
+    function reveal(){
+      hide();
+      const tip=node("div",value,"bank-hint");
+      tip.id="bankHint";tip.setAttribute("role","tooltip");
+      document.body.append(tip);
+      const pos=trigger.getBoundingClientRect();
+      tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,pos.left))+"px";
+      tip.style.top=(pos.top>tip.offsetHeight+8?pos.top-tip.offsetHeight-7:pos.bottom+7)+"px";
+    }
+    trigger.onmouseenter=trigger.onfocus=trigger.onclick=reveal;
+    trigger.onmouseleave=trigger.onblur=hide;
+    trigger.onkeydown=e=>{if(e.key==="Escape")hide()};
+    td.append(trigger);
   }
   function table(title,columns,items,totals=[]){
     const box=group(title+" ("+items.length+")");
@@ -163,12 +184,118 @@ function renderLookup(root,d,at,previous,compact=false){
   }
   const base=[["Banco","bank"],["Contrato","number"]];
   const inactive=c=>/\b(?:suspens|suspend|exclu)/i.test(c.status||"");
-  const contracts=d.contracts.filter(c=>!inactive(c));
+  const contracts=d.contracts.filter(c=>!inactive(c)).map(c=>({...c}));
   const excluded=[...(d.excluded||[]),...d.contracts.filter(inactive).map(c=>({
     bank:c.bankName||c.bank,number:c.number,amount:brl(c.amount),reason:c.status
   }))];
-  const totals=contracts.length===d.contracts.length?d.totals?.refin||[]:[];
-  table("Contratos",[["Banco","bankName"],["Contrato","number"],["Parcela",c=>brl(c.amount)],["Parcelas",progress],["Taxa estimada","estimatedRate"],["Valor bruto",c=>c.displayGross||brl(c.gross)],["Quitação simulada","estimatedSettlement"],["Valor liberado","released"],["Situação","status"],["Taxa registrada","rate"],["Quitação registrada",c=>brl(c.settlement)],["Início","start"],["Fim","end"],["Inclusão","included"],["Empréstimo",c=>brl(c.loan)],["Coeficiente","coefficient"]],contracts,totals.map((v,i)=>[v,"Parcelas "+v,"Restantes "+v,"Bruto "+v,"Quitação "+v,"Liberado "+v][i]));
+  function signed(cell,amount){
+    cell.textContent=Number.isFinite(amount)?money(amount):"—";
+    cell.classList.toggle("gain",amount>0);
+    cell.classList.toggle("loss",amount<0);
+  }
+  const box=group("Contratos"),bar=node("div",null,"refin-bar");
+  box.classList.add("contract-editor");
+  bar.append(box.firstChild);
+  const restore=button("Restaurar",()=>renderLookup(root,d,at,previous));
+  restore.className="secondary";
+  bar.append(restore);
+  function parameter(label,value){
+    const wrap=node("label",label),input=node("input");
+    input.inputMode="decimal";input.value=value;wrap.append(input);bar.append(wrap);
+    return input;
+  }
+  const added=parameter("Margem do Refin",(d.refinMargin||"0,00").replace(/R\$\s*/,""));
+  const factor=parameter("Coeficiente do Refin",d.refinCoefficient||"");
+  const columns=["Banco","Parcela","Prazo","Parcelas restantes","Taxa estimada","Valor bruto","Quitação","Vl. liberado",""];
+  const tableRefin=dataTable(columns,"Contratos"),refinScroll=node("div",null,"si-scroll");
+  const all=node("input");all.type="checkbox";all.checked=true;all.setAttribute("aria-label","Incluir todos os contratos");
+  tableRefin.tHead.rows[0].lastElementChild.append(all);
+  const footer=tableRefin.createTFoot().insertRow();
+  const sums=columns.map(()=>footer.insertCell());
+  const fmt=v=>Number.isFinite(v)?v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"";
+  const rounded=v=>Math.round(v*100)/100;
+  const entries=[];
+  const info=node("small","","sim-info");
+  function refresh(){
+    const k=number(factor.value),m=number(added.value);
+    const valid=k>0&&k<=1&&m>=0&&Number.isFinite(m);
+    let chosen=0,totalAmount=0,totalTerm=0,totalGross=0,totalBalance=0,net=0,bad=false;
+    for(const item of entries){
+      const {c,inputs:i,tr,check,amountCell}=item;
+      const amount=number(i.amount.value),term=number(i.term.value),remaining=number(i.remaining.value);
+      const balance=number(i.balance.value),rate=number(i.rate.value),gross=number(i.gross.value);
+      const validRow=amount>0&&Number.isInteger(remaining)&&remaining>=0&&
+        (i.term.value===""||Number.isInteger(term)&&term>=remaining)&&rate>=0&&balance>=0&&gross>=0&&
+        [amount,rate,balance,gross].every(Number.isFinite);
+      tr.classList.toggle("omitted",!check.checked);
+      tr.classList.toggle("invalid-row",!validRow);
+      signed(amountCell,validRow?rounded(gross-balance):NaN);
+      Object.assign(c,{amount,remaining,total:term,estimatedSettlement:balance,estimatedRate:rate,invalid:!validRow});
+      if(!check.checked)continue;
+      chosen++;
+      if(!validRow){bad=true;continue;}
+      totalAmount+=amount;totalBalance+=balance;totalGross+=gross;totalTerm+=remaining;net+=rounded(gross-balance);
+    }
+    all.indeterminate=chosen>0&&chosen<entries.length;all.checked=chosen===entries.length;
+    sums[0].textContent=chosen+(chosen===1?" contrato":" contratos");
+    sums[1].textContent=bad?"—":money(totalAmount);
+    sums[3].textContent=bad?"—":totalTerm;
+    sums[5].textContent=bad?"—":money(totalGross);
+    sums[6].textContent=bad?"—":money(totalBalance);
+    signed(sums[7],valid&&!bad?rounded(net+m/k):NaN);
+    info.textContent=!valid?"Confira a margem e o coeficiente.":bad?"Confira os campos destacados. O prazo deve cobrir as parcelas restantes.":"Simulação local · Os valores originais ficam preservados.";
+  }
+  for(const c of contracts){
+    const tr=tableRefin.tBodies[0].insertRow(),td=tr.insertCell();
+    bankCell(td,c.bankName||c.bank||"Banco não identificado");
+    td.append(node("span",show(c.number)));
+    if(c.number){
+      const copy=button("",async()=>{try{await navigator.clipboard.writeText(String(c.number));panelNotice("Contrato copiado.");}catch{panelNotice("Selecione o número para copiar.");}});
+      copy.className="si-copy";copy.setAttribute("aria-label","Copiar contrato "+c.number);td.append(copy);
+    }
+    const inputs={};
+    function edit(key,initial,integer=false){
+      const cell=tr.insertCell(),wrap=node("label",null,"pencil");
+      const input=node("input");
+      if(key==="term")input.placeholder="—";
+      input.value=initial;input.inputMode=integer?"numeric":"decimal";input.dataset.field=key;
+      input.setAttribute("aria-label",columns[cell.cellIndex]+" · "+(c.number||tr.rowIndex));
+      input.onfocus=()=>input.select();
+      input.onkeydown=e=>{if(e.key==="Enter")input.blur()};
+      input.oninput=()=>{
+        if(key==="amount")inputs.gross.value=fmt(number(inputs.amount.value)/number(factor.value));
+        if(["rate","remaining","amount"].includes(key)){
+          const rate=number(inputs.rate.value)/100,n=number(inputs.remaining.value),a=number(inputs.amount.value);
+          if(rate>0&&Number.isInteger(n)&&n>=0&&a>0)inputs.balance.value=fmt(a*(1-(1+rate)**(-n))/rate);
+          else if(rate===0)inputs.balance.value=initialBalance;
+        }
+        refresh();calculate();
+      };
+      input.onblur=()=>{if(!integer&&Number.isFinite(number(input.value)))input.value=fmt(number(input.value))+(key==="rate"?"%":"")};
+      wrap.append(input);cell.append(wrap);inputs[key]=input;
+    }
+    const initialBalance=fmt(number(c.estimatedSettlement||c.settlement));
+    edit("amount",fmt(number(c.amount)));
+    edit("term",+c.total>=+c.remaining&&+c.total>0?c.total:"",true);
+    edit("remaining",c.remaining??"",true);
+    edit("rate",fmt(number(c.estimatedRate||c.rate||0))+"%");
+    edit("gross",fmt(number(c.amount)/number(factor.value)));
+    edit("balance",initialBalance);
+    const amountCell=tr.insertCell(),check=node("input");
+    check.type="checkbox";check.checked=true;check.setAttribute("aria-label","Refinanciar contrato "+(c.number||tr.rowIndex));
+    check.onchange=refresh;tr.insertCell().append(check);
+    entries.push({c,tr,inputs,amountCell,check});
+  }
+  all.onchange=()=>{for(const item of entries)item.check.checked=all.checked;refresh()};
+  added.oninput=refresh;
+  factor.oninput=()=>{
+    for(const {inputs} of entries)inputs.gross.value=fmt(number(inputs.amount.value)/number(factor.value));
+    refresh();calculate();
+  };
+  refinScroll.append(tableRefin);
+  box.append(bar,refinScroll,info);
+  if(entries.length){root.append(box);refresh();}
+  else root.append(node("p","Nenhum contrato ativo informado."));
   const cards=node("div",null,"si-cards");
   for(const [type,label] of [["RMC","Cartão consignável"],["RCC","Cartão benefício"]]){
     table(label+" · "+type,[...base,["Valor da parcela","amount"]],(d.cards||[]).filter(c=>c.type===type));
@@ -186,6 +313,7 @@ function renderLookup(root,d,at,previous,compact=false){
     root.append(details);
   }
   const sim=group("Simulador de portabilidade"),controls=node("div",null,"si-controls");
+  sim.classList.add("portability");
   const offers=d.offers||[];
   function field(label,input){
     const wrap=node("label",label);
@@ -196,6 +324,7 @@ function renderLookup(root,d,at,previous,compact=false){
     input.inputMode="decimal";input.value=value;return input;
   }
   function number(v){
+    if(typeof v==="number")return v;
     let s=String(v??"").replace(/R\$|\s|%/g,"");
     if(s.includes(","))s=s.replaceAll(".","").replace(",",".");
     return /^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN;
@@ -222,9 +351,10 @@ function renderLookup(root,d,at,previous,compact=false){
     const cents=v=>Math.round(v*100)/100;
     const rows=[];
     for(const c of contracts){
-      const amount=number(c.amount),balance=number(c.estimatedSettlement||c.settlement);
+      if(c.invalid)continue;
+      const amount=number(c.amount),balance=number(c.estimatedSettlement??c.settlement);
       if(!(amount>0&&balance>=0))continue;
-      const rate=number(c.estimatedRate||c.rate),paid=number(c.total);
+      const rate=number(c.estimatedRate??c.rate),paid=number(c.total)-number(c.remaining);
       const change=amount/k-balance,next=balance*k;
       if(offer){
         const out=(v,min,max)=>(+min>0&&!(v>=+min))||(+max>0&&!(v<=+max));
@@ -242,7 +372,9 @@ function renderLookup(root,d,at,previous,compact=false){
       for(const [label,value] of [["Selecionados",chosen.length+" de "+rows.length],
         ...(!reduce?[["Liberado pela margem",money(bonus)]]:[]),
         [reduce?"Economia mensal":"Troco total estimado",money(chosen.reduce((sum,r)=>sum+r.delta,bonus))]]){
-        const part=node("div");part.append(node("small",label),node("strong",value));summary.append(part);
+        const part=node("div"),amount=node("strong",value);
+        if(label!=="Selecionados")amount.className=value.includes("-")?"loss":/[1-9]/.test(value)?"gain":"";
+        part.append(node("small",label),amount);summary.append(part);
       }
     }
     update();
@@ -255,7 +387,8 @@ function renderLookup(root,d,at,previous,compact=false){
       check.type="checkbox";check.checked=r.selected;check.setAttribute("aria-label","Incluir contrato "+r.number);
       check.onchange=()=>{r.selected=check.checked;choices.set(r.contract,r.selected);update()};
       tr.insertCell().append(check);bankCell(tr.insertCell(),r.bank);
-      for(const v of [r.number,r.amount,r.balance,...(reduce?[r.next]:[]),money(r.delta)])tr.insertCell().textContent=v;
+      for(const v of [r.number,r.amount,r.balance,...(reduce?[r.next]:[])])tr.insertCell().textContent=v;
+      signed(tr.insertCell(),r.delta);
     }
   }
   select.onchange=()=>{
@@ -267,13 +400,26 @@ function renderLookup(root,d,at,previous,compact=false){
   calculate();
 
 }
-document.getElementById("lookupForm").onreset=()=>document.getElementById("lookupOutput").replaceChildren();
+function configureSearch(){
+  const input=el("lookupCpf"),type=el("lookupType");
+  input.setAttribute("aria-label",type.selectedOptions[0].text);
+  input.placeholder={cpf:"000.000.000-00",telefone:"(11) 99999-9999",matricula:"116.017-3"}[type.value];
+  input.value="";
+  el("lookupOutput").replaceChildren();
+}
+document.getElementById("lookupType").onchange=()=>{configureSearch();el("lookupCpf").focus()};
+document.getElementById("lookupForm").onreset=()=>queueMicrotask(configureSearch);
 document.getElementById("lookupForm").onsubmit=e=>{
   e.preventDefault();
-  const cpf=el("lookupCpf").value.replace(/\D/g,"");
-  if(cpf.length!==11){el("lookupOutput").textContent="Informe os 11 dígitos do CPF.";return;}
-  lookupPanel(el("lookupOutput"),{cpf},true);
+  const type=el("lookupType").value,input=el("lookupCpf"),out=el("lookupOutput");
+  let value;
+  try{value=normalizeSearch(type,input.value);}
+  catch(error){out.textContent=error.message;input.focus();return;}
+  if(type==="telefone")input.value=value.replace(/^(\d{2})(\d{5})(\d{4})$/,"($1) $2-$3");
+  lookupPanel(out,type==="cpf"?{cpf:value}:{type,value},true);
 };
 window.addEventListener("workspace-logout",()=>{
   el("lookupForm").reset();el("lookupOutput").replaceChildren();
 });
+
+window.addEventListener("scroll",()=>document.getElementById("bankHint")?.remove(),true);

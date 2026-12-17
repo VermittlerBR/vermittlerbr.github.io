@@ -1,0 +1,104 @@
+:root{--positive:#58d7a0;--negative:#ff7786;--heading:#293d4e;--port:#c45410;--stripe:#171b24;--focus:#f383a3}
+:root[data-theme=claro]{
+ color-scheme:light;--wash:#f4f5f9;--paper:#fff;--raised:#e9ecf3;--input:#f8f9fc;--ink:#142337;--muted:#53637a;--line:#d8deea;
+ --ruby:#c81043;--accent:#ac0d3c;--tint:#ffebf0;--positive:#067443;--negative:#c31032;--heading:#304252;--port:#b94908;--stripe:#f5f7fa;--focus:#c91349
+}
+[data-theme=claro] :is(.sidebar,.wiki-sidebar,.workspace-topline,.workspace-content,.login-layout,.sheet,.document-panel,.panel,.manage-card,.metric,.wiki-content,.login-card,dialog){color:var(--ink);background:var(--paper)}
+[data-theme=claro] .workspace-content{background:var(--wash)}
+[data-theme=claro] :is(label,dt,.si-line dt,.sidebar button,.document-choice button,.si-inactive summary,.storage-row,.nav-heading,.nav-bottom strong,.filter-title,th,.workspace-topline span){color:var(--muted)}
+[data-theme=claro] :is(.sidebar button:hover,button.secondary:hover,.document-choice button:hover){background:var(--raised);color:var(--ink)}
+[data-theme=claro] :is(button.secondary,.si-phone button,.wiki-chips button,.contract-bank){background:var(--paper);border-color:var(--line);color:var(--ink)}
+[data-theme=claro] :is(.sidebar button[aria-current=page],.document-choice button[aria-current=true],.wiki-chips button[aria-pressed=true]){color:var(--accent);background:var(--tint);border-color:#f4bed1}
+[data-theme=claro] :is(input,select,textarea){border-color:#c5cfdd;color:var(--ink)}
+[data-theme=claro] :is(.si-margins small:first-child,#clearSearch,.sheet-type){color:var(--accent)}
+[data-theme=claro] .si-scroll th{color:white;background:var(--heading)}
+[data-theme=claro] .si-scroll tbody tr:nth-child(even){background:var(--stripe)}
+[data-theme=claro] .si-margins>div{background:#304252;color:white}
+[data-theme=claro] .si-margins>div small{color:#f2f7ff}
+.theme-toggle{white-space:nowrap;min-height:34px;font-size:13px}
+.workspace-topline .theme-toggle{margin-left:auto}
+#desk:has(#lookupView:not([hidden])){grid-template-columns:minmax(0,1fr)}
+#desk:has(#lookupView:not([hidden])) :is(#workspaceNav,.workspace-topline){display:none}
+#desk .workspace-content:has(#lookupView:not([hidden])){padding-top:0;max-width:1600px}
+#lookupView:not([hidden]){display:block}
+.client-bar{display:flex;gap:20px;align-items:center;background:var(--paper);padding:11px 20px;margin-inline:-1.6vw;box-shadow:0 3px 12px #284a8720;position:sticky;top:0;z-index:6;border-bottom:1px solid var(--line)}
+#backDesk{display:flex;align-items:center;gap:10px;background:none;color:var(--ink);padding:0}
+#backDesk img{width:38px;height:38px}
+.client-bar .theme-toggle{margin-left:auto}
+#lookupView #lookupForm{display:flex;flex-wrap:nowrap;gap:0;flex:1;min-width:0;max-width:720px;padding:0}
+#lookupForm :is(input,select,button){height:39px}
+#lookupForm select{flex:0 0 128px;background:var(--raised);border-radius:7px 0 0 7px;font-weight:600}
+#lookupForm input{flex:1;border-radius:0;border-inline:0;font-variant-numeric:tabular-nums}
+#lookupForm button[type=submit]{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:0 7px 7px 0;padding-inline:16px}
+#lookupForm svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
+#lookupForm button[type=reset]{margin-left:8px}
+.client-heading{display:flex;gap:12px;align-items:center;padding-top:20px}
+.client-heading span{font-size:11px;letter-spacing:.08em;color:var(--accent);background:var(--tint);padding:4px 9px;border-radius:5px;font-weight:750}
+#lookupOutput:empty::after{content:"Escolha CPF, telefone ou matrícula para consultar a ficha do cliente.";display:block;color:var(--muted);margin-top:12px}
+#lookupOutput .si-line dl>div{min-height:40px}
+#lookupOutput .si-line dt{font-size:14px}
+#lookupOutput .si-line dd{font-size:15px}
+#lookupOutput .si-line dd.loss{color:var(--negative)}
+#lookupOutput .si-box{border-radius:12px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+#lookupOutput .si-box h3{padding:13px 16px;font-size:14px;text-transform:uppercase}
+#lookupOutput .refin-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px 16px;background:var(--input)}
+#lookupOutput .refin-bar h3{padding:0;margin-right:auto}
+.refin-bar label{display:flex;flex-direction:column;gap:0;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:2px 10px;width:175px}
+.refin-bar input{background:transparent;padding:0;min-height:19px;border:none;font-size:14px}
+.refin-bar button{font-size:12px;min-height:32px}
+#lookupOutput .si-scroll th{background:var(--heading);color:white;padding:11px 10px;font-size:13px}
+#lookupOutput .si-scroll td{font-size:14px;padding:10px;border-bottom:1px solid var(--line)}
+#lookupOutput .si-scroll tbody tr{transition:background-color .15s,opacity .16s}
+#lookupOutput .si-scroll tbody tr:hover{background:var(--tint)}
+#lookupOutput .si-scroll tfoot td{font-weight:750;background:var(--raised)}
+#lookupOutput .bank-trigger{display:inline-grid;place-items:center;vertical-align:middle;min-height:32px;width:32px;padding:0;margin-right:9px;background:transparent;border:0}
+#lookupOutput .bank-trigger img{width:30px;height:30px;margin:0;border-radius:7px;transition:transform .15s}
+.bank-trigger:hover img{transform:scale(1.1)}
+.bank-hint{position:fixed;z-index:2000;max-width:min(90vw,350px);pointer-events:none;border:1px solid #ffffff26;border-radius:7px;padding:7px 11px;color:white;background:#172437;font-size:13px;box-shadow:0 4px 12px #0003}
+.pencil{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}
+.pencil::before{content:"";width:14px;height:14px;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M3 1h14q2 0 2 2v14q0 2-2 2H3q-2 0-2-2V3q0-2 2-2M5 15l3-1 6-6-2-2-6 6zM13 5l2 2 1-1-2-2z'/%3E%3C/svg%3E") center/contain no-repeat}
+.pencil input{width:9ch;min-height:29px;padding:3px;border:1px solid transparent;background:none;font-size:14px;font-variant-numeric:tabular-nums;font-weight:500}
+.pencil input:is([data-field=term],[data-field=remaining]){width:5ch}
+.pencil input:is([data-field=balance],[data-field=gross]){width:12ch}
+.pencil:hover input,.pencil input:focus{background:var(--paper);border-color:var(--focus)}
+.invalid-row .pencil::before,.loss{color:var(--negative)}
+.gain{color:var(--positive)}
+.gain,.loss{font-weight:700}
+.omitted{opacity:.6}
+.sim-info{display:block;color:var(--muted);padding:8px 14px;font-size:12px}
+#lookupOutput .portability{border-color:var(--port)}
+#lookupOutput .portability h3,#lookupOutput .portability th{color:white;background:var(--port)}
+#lookupOutput .portability h3 svg{stroke:white}
+.portability .si-controls{padding:12px 14px}
+.portability .si-summary{background:color-mix(in srgb,var(--paper) 90%,#ff8a23)}
+#lookupOutput .si-summary strong{color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+ .si-record,.contract-editor,.portability,.si-inactive[open] .si-box,.bank-hint{animation:si-in .18s ease-out}
+ @keyframes si-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(max-width:780px){
+ .client-bar{padding:8px 12px;flex-wrap:wrap;gap:8px;margin-inline:-12px}
+ #lookupView #lookupForm{order:3;flex-basis:100%;max-width:none}
+ #lookupForm select{flex-basis:99px;font-size:13px}
+ #lookupForm button[type=submit]{font-size:0;gap:0;flex:0 0 40px;padding:0}
+ #lookupForm button[type=reset]{font-size:12px;flex:0 0 auto;margin-left:4px;padding:5px}
+ #lookupForm input{font-size:13px;padding-inline:5px}
+ .refin-bar label{flex:1 1 120px}
+ #lookupOutput .refin-bar h3{flex-basis:55%}
+}
+#lookupOutput .contract-editor .si-scroll{max-height:none}
+#lookupOutput .contract-editor .si-scroll th{white-space:nowrap}
+#lookupOutput .si-scroll .bank-trigger img{margin:0}
+#lookupOutput .si-scroll .bank-trigger{margin-right:12px}
+#lookupOutput .refin-bar label:focus-within{border-color:var(--accent)}
+#lookupOutput .si-summary strong.gain{color:var(--positive)}
+#lookupOutput .si-summary strong.loss{color:var(--negative)}
+#lookupOutput .si-summary strong{font-variant-numeric:tabular-nums}
+@media(max-width:420px){#lookupForm select{flex-basis:88px;padding-inline:4px}#lookupForm button[type=reset]{padding-inline:3px;margin-left:2px}}
+[data-theme=claro] .contract-bank.on-dark,#lookupOutput .bank-trigger.on-dark{background:#222837;border-color:#222837}
+#lookupOutput .bank-trigger:not(.on-dark){background:white}
+[data-theme=claro] .wiki-margin{background:var(--tint);border-color:#f2c7d4}
+[data-theme=claro] :is(.wiki-margin small,.wiki-margin span,.assignment-strip .assigned){color:var(--accent)}
+[data-theme=claro] .basic-contracts td:last-child small,[data-theme=claro] .basic-contracts .paid-count::before{color:var(--muted)}
+[data-theme=claro] #dateAlerts:not([hidden]){background:#fff4db;border-color:#eed59b;color:#654100}
+[data-theme=claro] .date-warning,[data-theme=claro] #pendingDocs [data-due]{color:#865300}
