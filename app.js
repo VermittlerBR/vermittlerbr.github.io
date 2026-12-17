@@ -324,7 +324,7 @@ function render() {
       choice,
       node(
         "small",
-        [dateWarning(d), d.data.folha || d.issued, d.opened && "Aberto por " + d.opened]
+        [d.data.folha || d.issued?.split("-").reverse().join("/")]
           .filter(Boolean)
           .join(" · "),
       ),
@@ -402,6 +402,7 @@ async function openCard(d) {
     throw error;
   }
   if (request !== cardRequest) return;
+  const previousOpener = d.opened;
   d.opened = profile.name;
   const card = node("div"),
     data = d.data;
@@ -419,7 +420,7 @@ async function openCard(d) {
     ),
     node("h2", data.nome || d.label),
   );
-  if (dateWarning(d)) card.prepend(node("p",dateWarning(d),"date-warning"));
+  if (previousOpener) card.append(node("small","Última abertura por " + previousOpener,"opened-by"));
   card.tabIndex = -1;
   card.focus({ preventScroll: true });
   if (matchMedia("(max-width: 760px)").matches)
@@ -430,9 +431,7 @@ async function openCard(d) {
   caseState.id = "caseState";
   card.append(assignmentStrip(d.client), caseState, actions);
   drawCaseState(d.client);
-  const external=node("div");
-  card.append(external);
-  lookupPanel(external,{doc:d.id});
+  const external=node("div", null, "doc-lookup");
   const stage = node("small");
   stage.setAttribute("role", "status");
   const identity = data.identificação || {};
@@ -483,12 +482,23 @@ async function openCard(d) {
       data.valores,
       true,
     );
-    const items = data.itens || [];
-    const contracts = node("button", "Contratos e rubricas (" + items.length + ")", "secondary");
-    contracts.type = "button";
-    contracts.onclick = () => openPanel("Contratos e rubricas", contractsPanel(items), contracts);
-    actions.append(contracts);
   }
+  const contracts = node("button", null, "secondary open-contracts");
+  contracts.type = "button";
+  actions.append(contracts);
+  card.append(external);
+  let items, viewer;
+  function combine(result) {
+    items = portfolioContracts(data, result);
+    contracts.textContent = "Contratos e rubricas (" + items.length + ")";
+    if (viewer?.isConnected) viewer.updateRows(items);
+  }
+  combine(null);
+  contracts.onclick = () => {
+    viewer = contractsPanel(items);
+    openPanel("Contratos e rubricas", viewer, contracts);
+  };
+  lookupPanel(external,{doc:d.id},false,combine);
   if (session.role !== "dono" && profile.permissions?.manage !== false) {
     controls.append(
       signButton(d,session.role,"Assinar atendimento"),
@@ -724,31 +734,13 @@ setInterval(() => {
   }).catch(report);
 }, 5000);
 
-function dateWarning(d) {
-  if (!d.issued) return "Emissão não informada";
-  const now=new Date();
-  const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-  const age=(today-Date.parse(d.issued))/86400000;
-  return age<0 ? "Emissão futura" : "";
-}
 function drawDates(){
-  const area=el("dateAlerts"), alerts=docs.filter(dateWarning);
+  const area=el("dateAlerts");
   area.replaceChildren();
-  area.hidden=!alerts.length && !profile.storage?.pending;
+  area.hidden=!profile.storage?.pending;
   if (profile.storage?.pending) area.append(button("Revisar exclusões pendentes ("+profile.storage.pending+")",()=>navigateWorkspace("profileView")));
   if (profile.storage?.pending && profile.storage.nextDue)
     area.append(node("span","Próxima exclusão a partir de "+new Date(profile.storage.nextDue).toLocaleString("pt-BR")));
-  if (!alerts.length) return;
-  const details=node("details");
-  details.append(node("summary","Avisos de data · "+alerts.length+" documentos sem data ou com emissão futura"));
-  details.ontoggle=()=>{
-    if(!details.open||details.children.length>1) return;
-    for(const doc of alerts) details.append(button((doc.data.nome||doc.label)+" · "+dateWarning(doc),async()=>{
-      navigateWorkspace("wikiView");
-      await openCard(doc);
-    }));
-  };
-  area.append(details);
 }
 let queueRevision=0;
 async function showPending(count) {

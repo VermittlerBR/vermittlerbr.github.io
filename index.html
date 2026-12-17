@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/wiki.css" />
     <link rel="stylesheet" href="/portal/temas.css" />
+    <link rel="stylesheet" href="/portal/carteira.css" />
     <script src="/portal/tema.js"></script>
   </head>
   <body>
@@ -109,7 +110,7 @@
           <div id="navItems" class="nav-items">
             <span class="nav-heading">Atendimento</span>
             <button type="button" data-view="documentsView">Visão geral</button>
-            <button type="button" data-view="lookupView">Consulta de clientes</button>
+            <button type="button" data-view="lookupView" aria-label="Consulta de clientes (abre em nova aba)">Consulta de clientes</button>
             <button type="button" data-view="wikiView">Documentos</button>
             <button type="button" data-view="clientsView">
               Carteira de clientes
@@ -169,7 +170,8 @@
             <div id="lookupOutput" aria-live="polite"></div>
           </section>
           <section id="clientsView" hidden><div class="title"><h1>Carteira de clientes</h1></div>
-            <section class="panel"><div class="filter-bar"><label>Pesquisar cliente<input type="search" id="clientQuery" placeholder="Nome, CPF, matrícula ou responsável"></label>
+            <section class="panel"><div class="filter-bar"><label>Pesquisar cliente<input type="search" id="clientQuery" placeholder="Nome, CPF ou matrícula"></label>
+            <label>Atendente<select id="clientAgent"><option value="">Todos os atendentes</option></select></label>
             <label>Atendimento<select id="clientAssignment"><option value="">Todos os clientes</option><option value="vendedor">Sem atendente</option><option value="digitador">Sem operacional</option></select></label></div>
             <p id="clientCount" class="result-count" role="status"></p><div id="clientDirectory" class="table-scroll"></div></section>
           </section>
@@ -178,17 +180,16 @@
               <div>
                 <h1>Documentos</h1>
                 <p>
-                  Consulte a identificação, os valores e os contratos de cada
-                  documento.
+                  Pesquise clientes, consulte valores e abra os arquivos originais.
                 </p>
               </div>
             </div>
             <div class="wiki-view">
               <aside class="wiki-sidebar" aria-label="Pesquisa de clientes">
-                <div class="wiki-heading"><h2>Localizar cliente</h2></div>
+                <div class="wiki-heading"><h2>Biblioteca</h2></div>
                 <div class="portfolio-panel">
                   <label
-                    >Pesquisar documentos<input
+                    >Buscar na biblioteca<input
                       id="query"
                       type="search"
                       placeholder="Nome, CPF ou contrato"
@@ -243,6 +244,11 @@
           </section>
           <section id="profileView" hidden>
             <div class="title"><h1>Meu perfil</h1></div>
+            <section class="panel appearance" aria-labelledby="appearanceTitle">
+              <div><h2 id="appearanceTitle">Aparência</h2><p>Salva neste navegador e aplicada às abas abertas.</p></div>
+              <label>Tema do site<select id="siteTheme"><option value="escuro">Rubi escuro</option><option value="claro">Rubi claro</option><option value="azul">Azul oceano</option></select></label>
+              <label>Consulta de clientes<select id="lookupTheme"><option value="">Usar tema do site</option><option value="claro">Sempre claro</option><option value="escuro">Sempre escuro</option><option value="azul">Sempre azul</option></select></label>
+            </section>
             <section class="panel" id="storagePolicy" hidden aria-labelledby="storageTitle">
               <div class="panel-heading"><h2 id="storageTitle">Economia de armazenamento</h2><span id="storageUsage"></span></div>
               <div class="storage-row">

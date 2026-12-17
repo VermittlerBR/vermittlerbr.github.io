@@ -12,6 +12,12 @@ import { Bar, Doughnut } from "react-chartjs-2";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip);
 
+const paletteColor = token => () =>
+  getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+new MutationObserver(() => {
+  for (const chart of Object.values(ChartJS.instances)) chart.update("none");
+}).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+
 const roots = new WeakMap();
 function mount(element, component) {
   if (!roots.has(element)) roots.set(element, createRoot(element));
@@ -129,7 +135,7 @@ function Ring({ rows, center, unit }) {
       {
         data: rows.map((r) => r.value),
         backgroundColor: rows.map((r) => r.color),
-        borderColor: "#13161d",
+        borderColor: paletteColor("--paper"),
         borderWidth: 2,
         hoverOffset: 2,
         borderRadius: 3,
@@ -548,7 +554,7 @@ function DailyActivity({ daily, period = 30, today }) {
                   grid: { display: false },
                   border: { display: false },
                   ticks: {
-                    color: "#a5a8b4",
+                    color: paletteColor("--muted"),
                     maxRotation: 0,
                     autoSkip: true,
                     maxTicksLimit: 8,
@@ -557,8 +563,8 @@ function DailyActivity({ daily, period = 30, today }) {
                 y: {
                   beginAtZero: true,
                   border: { display: false },
-                  ticks: { color: "#a5a8b4", precision: 0, maxTicksLimit: 4 },
-                  grid: { color: "#2a2e38", drawTicks: false },
+                  ticks: { color: paletteColor("--muted"), precision: 0, maxTicksLimit: 4 },
+                  grid: { color: paletteColor("--line"), drawTicks: false },
                 },
               },
             }}

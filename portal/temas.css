@@ -102,3 +102,35 @@
 [data-theme=claro] .basic-contracts td:last-child small,[data-theme=claro] .basic-contracts .paid-count::before{color:var(--muted)}
 [data-theme=claro] #dateAlerts:not([hidden]){background:#fff4db;border-color:#eed59b;color:#654100}
 [data-theme=claro] .date-warning,[data-theme=claro] #pendingDocs [data-due]{color:#865300}
+
+/* Preferências do perfil e superfícies compartilhadas */
+.appearance {display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(150px,1fr));align-items:center;gap:18px;margin-bottom:18px}
+.appearance p {font-size:13px;margin-top:4px}
+@media(max-width:760px){.appearance{grid-template-columns:1fr;gap:12px}}
+:root[data-theme=azul] {
+ color-scheme:dark;--wash:#081424;--paper:#10233a;--raised:#183451;--input:#0b1c30;
+ --ink:#f0f7ff;--muted:#b1c6de;--line:#304b69;--ruby:#1663c3;--accent:#86c7ff;
+ --tint:#15375d;--stripe:#132a43;--heading:#174369;--focus:#7fc6ff;
+}
+[data-theme=azul] :is(.sidebar,.wiki-sidebar){background:#0b1d32}
+[data-theme=azul] button:not(.secondary):not(.text-action):hover{background-color:#134f99;color:white}
+[data-theme=azul] .wiki-margin{background:linear-gradient(120deg,var(--tint),var(--paper));border-color:var(--line)}
+[data-theme=azul] :is(.wiki-margin span,.wiki-margin small,.sheet-type,.si-margins small:first-child,.assignment-strip .assigned){color:var(--accent)}
+:is([data-theme=claro],[data-theme=azul]) :is(th,tbody tr:hover,.track,.state){background:var(--raised);color:var(--ink)}
+:is([data-theme=claro],[data-theme=azul]) :is(.metrics>div,.metric-card){background:linear-gradient(125deg,var(--paper),var(--wash))}
+:is([data-theme=claro],[data-theme=azul]) :is(.login-layout,.admin-login){background:radial-gradient(ellipse at 24% 12%,var(--tint),transparent 55%),var(--wash)}
+:is([data-theme=claro],[data-theme=azul]) :is(.sidebar button[aria-current=page],.chips button[aria-pressed=true],.wiki-chips button[aria-pressed=true],.document-choice button[aria-current=true],#singleWorkflow,#status:not(:empty)){color:var(--accent);background:var(--tint);border-color:var(--line)}
+:is([data-theme=claro],[data-theme=azul]) :is(.text-action,.dialog-status:not(:empty),#alerts span){color:var(--accent)}
+:is([data-theme=claro],[data-theme=azul]) :is(.chips button,.nav-heading,#adminNav .nav-items>small,#links .metric-heading){color:var(--muted)}
+:is([data-theme=claro],[data-theme=azul]) .si-box h3 svg{stroke:var(--accent)}
+:is([data-theme=claro],[data-theme=azul]) :is(.metric-icon,.login-features>div>span,.si-margins>div){border-color:var(--line)}
+:is([data-theme=claro],[data-theme=azul]) :is(#keepLatest,#redundancy):checked{background:var(--ruby);border-color:var(--accent)}
+[data-theme=azul] :is(.track i,.daily-plot>div){background:linear-gradient(90deg,var(--ruby),var(--accent))}
+[data-theme=claro] :is(input,textarea)::placeholder{color:#627088}
+[data-theme=claro] :is(.state.online,.storage-on){background:#daf5e9;color:#105e46}
+[data-theme=claro] .state.off{background:#ffe7ee;color:#a11239}
+[data-theme=claro] .reader .page-scroll{background:#dde3ec}
+[data-theme=claro] .activity-placeholder i{background:var(--raised)}
+[data-theme=claro] :is(.portal-dialog,.paid-count progress){border-color:var(--line)}
+[data-theme=claro] .paid-count progress::-webkit-progress-bar{background:#dae3ed}
+[data-theme=claro] .paid-count progress::-webkit-progress-value{background:#128363}

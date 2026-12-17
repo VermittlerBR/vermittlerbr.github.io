@@ -154,7 +154,7 @@
 body:has(#entry:not(.signed-in):not([hidden])) {
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse at 50% 38%, #421d2a, transparent 65%), var(--wash);
+    radial-gradient(ellipse at 50% 38%, var(--tint), transparent 65%), var(--wash);
 }
 body:has(#entry:not(.signed-in):not([hidden])) main {
   display: grid;

@@ -1,4 +1,4 @@
-function lookupPanel(container,identity,request=false){
+function lookupPanel(container,identity,request=false,onResult=null){
   const box=node("section",null,"lookup-result");
   container.replaceChildren(box);
   const title=node("div",null,"panel-heading"),state=node("span","Consultando…"),content=node("div");
@@ -22,6 +22,7 @@ function lookupPanel(container,identity,request=false){
         state.textContent+=r.availability==="login"?" · Aguardando login na Eli":" · Servidor offline";
       const waiting=["waiting","running"].includes(r.state);
       content.replaceChildren();
+      onResult?.(r.result?.scheme==="SIAPE" ? r.result : null);
       if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc);
       if(r.expiresAt)state.textContent+=" · Válida até "+new Date(r.expiresAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
       retry.hidden=!!r.expiresAt||waiting||r.state==="unavailable"||profile?.permissions?.manage===false;
@@ -45,23 +46,10 @@ function renderLookup(root,d,at,previous,compact=false){
   const stamp=(previous?"Último resultado disponível · ":"Atualizado em ")+new Date(at).toLocaleString("pt-BR");
   if(compact){
     root.append(node("strong",d.name),node("p",stamp),node("p","Matrícula "+show(d.reg)+" · "+show(d.org)),node("p","Líquida facultativa "+show(d.free)));
-    const details=node("details");
-    details.append(node("summary","Contratos da Eli ("+d.contracts.length+")"));
-    for(const c of d.contracts){
-      const item=node("article");
-      item.append(node("strong",(c.bankName||"Banco "+c.bank)+" · "+brl(c.amount)),node("p",progress(c)));
-      details.append(item);
-    }
-    root.append(details,button("Ver consulta de clientes",()=>{
-      navigateWorkspace("lookupView");
-      el("lookupType").value="cpf";configureSearch();el("lookupCpf").value=displayCpf;
-      lookupPanel(el("lookupOutput"),{cpf:d.cpf});
+    root.append(button("Ver consulta de clientes",()=>{
+      openLookupTab(d.cpf);
     }));
     return;
-  }
-  function progress(c){
-    return c.total&&c.remaining&&Number.isInteger(+c.total)&&Number.isInteger(+c.remaining)&&+c.total>0&&+c.remaining>=0&&+c.remaining<=+c.total?
-      (+c.total-Number(c.remaining))+"/"+c.total+" pagas · "+c.remaining+" restantes":"Prazo a conferir · restantes informadas "+show(c.remaining);
   }
   function group(title){
     const box=node("section",null,"si-box");
@@ -125,6 +113,16 @@ function renderLookup(root,d,at,previous,compact=false){
     if(show(value)==="—")continue;
     const card=node("div");
     card.append(node("small",label),node("strong",show(value)),node("small",caption));
+    if(label==="Margem consignável"&&show(d.released)!=="—"){
+      const reveal=button("Liberando "+money(0),()=>{
+        const open=reveal.getAttribute("aria-pressed")!=="true";
+        reveal.textContent=open?caption:"Liberando "+money(0);
+        reveal.setAttribute("aria-pressed",String(open));
+      });
+      reveal.className="reveal-release";
+      reveal.setAttribute("aria-pressed","false");
+      card.lastElementChild.replaceChildren(reveal);
+    }
     margins.append(card);
   }
   const phones=group("Telefones");
@@ -208,7 +206,7 @@ function renderLookup(root,d,at,previous,compact=false){
   const factor=parameter("Coeficiente do Refin",d.refinCoefficient||"");
   const columns=["Banco","Parcela","Prazo","Parcelas restantes","Taxa estimada","Valor bruto","Quitação","Vl. liberado",""];
   const tableRefin=dataTable(columns,"Contratos"),refinScroll=node("div",null,"si-scroll");
-  const all=node("input");all.type="checkbox";all.checked=true;all.setAttribute("aria-label","Incluir todos os contratos");
+  const all=node("input");all.type="checkbox";all.checked=false;all.setAttribute("aria-label","Incluir todos os contratos");
   tableRefin.tHead.rows[0].lastElementChild.append(all);
   const footer=tableRefin.createTFoot().insertRow();
   const sums=columns.map(()=>footer.insertCell());
@@ -229,7 +227,8 @@ function renderLookup(root,d,at,previous,compact=false){
         [amount,rate,balance,gross].every(Number.isFinite);
       tr.classList.toggle("omitted",!check.checked);
       tr.classList.toggle("invalid-row",!validRow);
-      signed(amountCell,validRow?rounded(gross-balance):NaN);
+      signed(amountCell,check.checked?(validRow?rounded(gross-balance):NaN):0);
+      amountCell.setAttribute("aria-pressed",String(check.checked));
       Object.assign(c,{amount,remaining,total:term,estimatedSettlement:balance,estimatedRate:rate,invalid:!validRow});
       if(!check.checked)continue;
       chosen++;
@@ -242,8 +241,8 @@ function renderLookup(root,d,at,previous,compact=false){
     sums[3].textContent=bad?"—":totalTerm;
     sums[5].textContent=bad?"—":money(totalGross);
     sums[6].textContent=bad?"—":money(totalBalance);
-    signed(sums[7],valid&&!bad?rounded(net+m/k):NaN);
-    info.textContent=!valid?"Confira a margem e o coeficiente.":bad?"Confira os campos destacados. O prazo deve cobrir as parcelas restantes.":"Simulação local · Os valores originais ficam preservados.";
+    signed(sums[7],!chosen?0:valid&&!bad?rounded(net+m/k):NaN);
+    info.textContent=!valid?"Confira a margem e o coeficiente.":bad?"Confira os campos destacados. O prazo deve cobrir as parcelas restantes.":"Clique no valor liberado ou marque os contratos para simular.";
   }
   for(const c of contracts){
     const tr=tableRefin.tBodies[0].insertRow(),td=tr.insertCell();
@@ -281,8 +280,11 @@ function renderLookup(root,d,at,previous,compact=false){
     edit("rate",fmt(number(c.estimatedRate||c.rate||0))+"%");
     edit("gross",fmt(number(c.amount)/number(factor.value)));
     edit("balance",initialBalance);
-    const amountCell=tr.insertCell(),check=node("input");
-    check.type="checkbox";check.checked=true;check.setAttribute("aria-label","Refinanciar contrato "+(c.number||tr.rowIndex));
+    const amountCell=button("",()=>check.click()),check=node("input");
+    amountCell.className="reveal-release";
+    amountCell.setAttribute("aria-label","Alternar valor liberado do contrato "+(c.number||tr.rowIndex));
+    tr.insertCell().append(amountCell);
+    check.type="checkbox";check.checked=false;check.setAttribute("aria-label","Refinanciar contrato "+(c.number||tr.rowIndex));
     check.onchange=refresh;tr.insertCell().append(check);
     entries.push({c,tr,inputs,amountCell,check});
   }
@@ -339,7 +341,66 @@ function renderLookup(root,d,at,previous,compact=false){
   sim.append(controls,summary,output);
   root.append(sim);
   const initial=coef.value,choices=new Map();
+  function describeBank(value,code){
+    const label=String(value||"").trim();
+    const id=label.match(/^\d{1,4}\b/)?.[0]||code;
+    const bank=bankPatterns.find(b=>id&&b.code===String(id).padStart(3,"0"))||
+      bankPatterns.find(b=>b.match.test(norm(label)));
+    const name=label.replace(/^\d{1,4}\s*[-–]?\s*/,"").split(/\s+[-–]\s+/)[0]||bank?.name;
+    return [id?String(id).padStart(3,"0"):bank?.code,name].filter(Boolean).join(" - ");
+  }
+  function proposal(chosen,total,offer,extra){
+    const panel=node("div",null,"proposal");
+    const form=node("div",null,"si-controls"),destination=node("input"),term=node("input");
+    destination.placeholder="Código - Nome do banco";
+    destination.value=describeBank(offer?.label);
+    term.type="number";term.min="1";term.value=offer?.term||"";
+    for(const [label,input] of [["Banco de destino",destination],["Prazo em meses",term]]){
+      const wrap=node("label",label);wrap.append(input);form.append(wrap);
+    }
+    const preview=node("textarea"),status=node("small");
+    preview.rows=13;preview.readOnly=true;preview.setAttribute("aria-label","Mensagem para WhatsApp");
+    status.setAttribute("role","status");
+    const copy=button("Copiar mensagem",async()=>{
+      if(!preview.value)return;
+      try{await navigator.clipboard.writeText(preview.value);status.textContent="Mensagem copiada.";}
+      catch{preview.focus();preview.select();status.textContent="Texto selecionado. Use Ctrl+C ou Copiar.";}
+    });
+    const amount=money(total).replace(/\s/g," ");
+    const list=chosen.map(r=>"Banco portado: "+describeBank(r.bank,r.contract.sourceBank||r.contract.bank)+"\nParcela: "+r.amount.replace(/\s/g," ")).join("\n\n");
+    function compose(){
+      const ready=destination.value.trim()&&Number.isInteger(+term.value)&&+term.value>0&&d.name;
+      copy.disabled=!ready;preview.hidden=!ready;
+      status.textContent=ready?"Confira os valores antes de copiar.":"Informe banco, prazo e nome do cliente para gerar a mensagem.";
+      preview.value=ready?`📝${d.name}, conforme conversamos, segue sua simulação atualizada.
+
+Conseguimos uma proposta de Portabilidade + Refinanciamento para o ${destination.value.trim()}, ${extra?"":"mantendo a mesma prestação "}em ${+term.value} meses conforme os contratos selecionados abaixo :
+
+✨ Valor liberado de ${amount}
+
+📌 Contratos portados:
+
+Parcelas Portadas
+${list}
+
+${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por mês.":"✅ As parcelas permanecem com os mesmos valores, sem aumento."}
+✅ Elas podem ser unificadas caso você tenha interesse!
+
+✅ O valor ainda pode aumentar após a análise final do saldo devedor.
+✅ Além disso, você pode ter reembolso das parcelas portadas, gerando ainda mais alívio financeiro.
+
+👉 Com esses ${amount} em mãos, você já consegue resolver o que precisa agora${extra?"":", sem aumentar sua parcela"}.
+
+▎ 👉Podemos avançar com a liberação desse valor para você?`:"";
+    }
+    destination.oninput=term.oninput=compose;
+    form.append(copy);panel.append(form,preview,status);compose();
+    return panel;
+  }
+  const share=node("div",null,"proposal-wrap");
+  sim.append(share);
   function calculate(){
+    share.replaceChildren();
     const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
     margin.disabled=reduce;
     coef.parentNode.firstChild.textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
@@ -363,15 +424,26 @@ function renderLookup(root,d,at,previous,compact=false){
           out(paid,offer.minTerm,offer.maxTerm)||(!reduce&&change<+offer.minChange))continue;
       }
       rows.push({...c,bank:c.bankName||c.bank,amount:money(amount),balance:money(balance),next:money(next),
-        delta:cents(reduce?amount-next:change),contract:c,selected:choices.get(c)??(!!offer|| (reduce?amount>next:change>0))});
+        delta:cents(reduce?amount-next:change),contract:c,selected:choices.get(c)??false});
     }
     function update(){
       summary.replaceChildren();
       const chosen=rows.filter(r=>r.selected);
-      const bonus=cents(extra/k);
+      const bonus=chosen.length?cents(extra/k):0;
+      const total=cents(chosen.reduce((sum,r)=>sum+r.delta,bonus));
+      share.replaceChildren();
+      if(!reduce){
+        const generate=button("Gerar mensagem para WhatsApp",()=>{
+          share.replaceChildren(proposal(chosen,total,offer,extra));
+          share.querySelector("input").focus();
+        });
+        generate.disabled=!chosen.length||!(total>0)||!Number.isFinite(total);
+        share.append(generate);
+        if(generate.disabled)share.append(node("small","Selecione contratos com troco total positivo."));
+      }
       for(const [label,value] of [["Selecionados",chosen.length+" de "+rows.length],
         ...(!reduce?[["Liberado pela margem",money(bonus)]]:[]),
-        [reduce?"Economia mensal":"Troco total estimado",money(chosen.reduce((sum,r)=>sum+r.delta,bonus))]]){
+        [reduce?"Economia mensal":"Troco total estimado",money(total)]]){
         const part=node("div"),amount=node("strong",value);
         if(label!=="Selecionados")amount.className=value.includes("-")?"loss":/[1-9]/.test(value)?"gain":"";
         part.append(node("small",label),amount);summary.append(part);
@@ -388,7 +460,11 @@ function renderLookup(root,d,at,previous,compact=false){
       check.onchange=()=>{r.selected=check.checked;choices.set(r.contract,r.selected);update()};
       tr.insertCell().append(check);bankCell(tr.insertCell(),r.bank);
       for(const v of [r.number,r.amount,r.balance,...(reduce?[r.next]:[])])tr.insertCell().textContent=v;
-      signed(tr.insertCell(),r.delta);
+      const release=button("",()=>check.click());
+      release.className="reveal-release";
+      release.setAttribute("aria-label","Alternar simulação do contrato "+r.number);
+      const display=()=>{signed(release,r.selected?r.delta:0);release.setAttribute("aria-pressed",String(r.selected));};
+      check.addEventListener("change",display);display();tr.insertCell().append(release);
     }
   }
   select.onchange=()=>{

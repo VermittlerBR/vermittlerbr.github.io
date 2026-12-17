@@ -19,6 +19,17 @@ function showWorkspace(view) {
   if (activeView === "wikiView" && view !== activeView && el("card").hidden)
     resetCard();
   activeView = view;
+  window.applyAppearance(view === "lookupView");
+  if (view === "lookupView") {
+    const cpf = sessionStorage.getItem("pendingLookup");
+    sessionStorage.removeItem("pendingLookup");
+    if (cpf && /^\d{11}$/.test(cpf)) {
+      el("lookupType").value = "cpf";
+      configureSearch();
+      el("lookupCpf").value = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+      lookupPanel(el("lookupOutput"), {cpf});
+    }
+  }
   ++viewRequest;
   for (const button of navButtons) {
     const selected = button.dataset.view === view;
@@ -40,7 +51,18 @@ function routeFromLocation() {
     ? "documentsView"
     : view;
 }
+function openLookupTab(cpf) {
+  const tab = window.open("about:blank", "_blank");
+  if (!tab) {
+    el("status").textContent = "Permita abrir uma nova aba para consultar clientes.";
+    return;
+  }
+  tab.opener = null;
+  if (cpf) tab.sessionStorage.setItem("pendingLookup", String(cpf).replace(/\D/g, ""));
+  tab.location.replace("/consulta/");
+}
 function navigateWorkspace(view) {
+  if (view === "lookupView" && profile) return openLookupTab();
   if (!profile) return;
   const url=view==="lookupView"?"/consulta/":"/#"+routes[view];
   if(location.pathname+location.hash!==url)history.pushState(null,"",url);
@@ -69,7 +91,7 @@ window.addEventListener("workspace-logout", () => {
   flowClients.clear();
   staff = [];
   el("stageFilter").replaceChildren(new Option("Todos os estados", ""));
-  for (const id of ["staffQuery","staffRole","clientQuery","clientAssignment"]) el(id).value = "";
+  for (const id of ["staffQuery","staffRole","clientQuery","clientAssignment","clientAgent"]) el(id).value = "";
   el("clientDirectory").replaceChildren();
   el("users").reset();
   el("employeeUrl").value = "";
@@ -156,10 +178,25 @@ function drawDirectory() {
     if (!responsible.has(mark.client)) responsible.set(mark.client,[]);
     responsible.get(mark.client).push(mark);
   }
+  const picker = el("clientAgent"), current = picker.value;
+  const agents = new Map();
+  for (const mark of marks) {
+    if (map.has(mark.client) && mark.role === "vendedor")
+      agents.set(String(mark.uid || mark.name), mark.name);
+  }
+  const labels = new Map(), options = [new Option("Todos os atendentes", "")];
+  for (const [id, name] of [...agents].sort((a,b)=>a[1].localeCompare(b[1],"pt-BR") || a[0].localeCompare(b[0]))) {
+    const n = (labels.get(name)||0)+1;
+    labels.set(name,n);
+    options.push(new Option(n===1 ? name : name+" ("+n+")",id));
+  }
+  picker.replaceChildren(...options);
+  picker.value = agents.has(current) ? current : "";
   for (const records of groups) {
     const doc = records[0], name = doc.data.nome || doc.label, assigned = responsible.get(doc.client) || [];
     const identity = doc.data.identificação || {};
     const terms = norm([name, ...records.flatMap(r => Object.values(r.data.identificação || {})), ...assigned.map(m=>m.name)].join(" "));
+    if (picker.value && !assigned.some(m=>m.role==="vendedor" && String(m.uid || m.name)===picker.value)) continue;
     if (role && assigned.some(m=>m.role === role)) continue;
     if (query && !terms.includes(query) && !(/^\d+$/.test(query) && terms.replace(/[.\-/]/g,"").includes(query))) continue;
     const row = table.tBodies[0].insertRow(), account = row.insertCell();
@@ -181,7 +218,7 @@ function drawDirectory() {
   el("clientCount").textContent = count + (count === 1 ? " cliente" : " clientes");
   el("clientDirectory").replaceChildren(count ? table : node("p",docs.length ? "Nenhum cliente corresponde aos filtros." : "A carteira ainda está vazia.","empty-note"));
 }
-el("clientQuery").oninput = el("clientAssignment").onchange = drawDirectory;
+el("clientQuery").oninput = el("clientAssignment").onchange = el("clientAgent").onchange = drawDirectory;
 el("stageFilter").onchange = render;
 function drawCaseState(id) {
   const box = el("caseState");

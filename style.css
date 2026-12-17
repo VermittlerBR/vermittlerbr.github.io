@@ -453,3 +453,15 @@ dialog.portal-dialog[open] { position:fixed; inset:0; margin:auto; display:flex;
   .si-margins>div {padding:9px}
   .si-margins strong {font-size:16px}
 }
+
+button.reveal-release {background:transparent;color:var(--ink);font:inherit;font-weight:650;border:0;border-bottom:1px dashed currentColor;border-radius:0;padding:4px 0;min-height:0;white-space:nowrap}
+button.reveal-release:hover {background:var(--tint);color:var(--accent)}
+.proposal-wrap:not(:empty) {display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.proposal-wrap small {color:var(--muted)}
+.proposal {width:100%;min-width:0}
+.proposal .si-controls {align-items:end;padding:0 0 12px}
+.proposal textarea {box-sizing:border-box;width:100%;resize:vertical;font:inherit;line-height:1.5;background:var(--input);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px}
+#lookupOutput .contract-editor tr.omitted {opacity:1}
+#lookupOutput .reveal-release.gain {color:var(--positive)}
+#lookupOutput .reveal-release.loss {color:var(--negative)}
+#lookupOutput .si-margins .reveal-release {color:inherit}

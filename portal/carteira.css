@@ -1,0 +1,53 @@
+/* Biblioteca de documentos e carteira */
+#wikiView .wiki-view { background:transparent; border:0; overflow:visible; gap:18px; grid-template-columns:minmax(270px,30%) minmax(0,1fr) }
+#wikiView :is(.wiki-sidebar,.wiki-content) { background:var(--paper); border:1px solid var(--line); border-radius:16px; min-width:0 }
+#wikiView .wiki-sidebar { padding:18px; align-self:start }
+#wikiView .wiki-heading h2 { font-size:17px; letter-spacing:-.025em }
+#wikiView .wiki-chips button { color:var(--muted); border-radius:100px; padding:4px 10px }
+#wikiView .wiki-chips button[aria-pressed=true] { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 42%,var(--line)); background:var(--tint) }
+#wikiView #clearSearch { color:var(--accent); padding:0 }
+#wikiView #matches { color:var(--muted); font-variant-numeric:tabular-nums }
+#docs .client-name strong { font-size:13px; font-weight:660 }
+#docs .client-name small { font-size:11px; line-height:1.5 }
+#docs .document-choice { display:flex; position:relative; align-items:center; gap:4px; background:var(--input); border-radius:8px; padding:8px; border:1px solid var(--line) }
+#docs .document-choice button { min-height:24px; font-size:12px; font-weight:600; color:var(--ink); background:none; border:none; padding:0 }
+#docs .document-choice button::after { content:""; position:absolute; inset:0 }
+#docs .document-choice small { white-space:nowrap; font-variant-numeric:tabular-nums; font-size:11px }
+#docs .document-choice:has([aria-current=true]),#docs .document-choice:hover { background:var(--tint); border-color:var(--accent) }
+#docs .document-choice:has([aria-current=true]) button { color:var(--accent) }
+#wikiView .wiki-empty { min-height:56vh; margin:auto; max-width:35ch; color:var(--muted) }
+#wikiView .wiki-empty span { display:grid; place-items:center; width:64px; height:64px; border-radius:20px; background:var(--tint); margin-bottom:8px }
+#wikiView .wiki-empty h2 { color:var(--ink); font-size:20px }
+#card .sheet-type { color:var(--accent); text-transform:uppercase; font-size:11px; letter-spacing:.08em }
+#card h2 { font-size:clamp(21px,2vw,28px); letter-spacing:-.035em; margin:0 }
+#card .opened-by { margin-top:-7px }
+#card .assignment-strip { border-block:1px solid var(--line); margin:0; padding:12px 0 }
+#card .assignment-strip > div { background:none; border:0; padding:0 }
+#card .assignment-strip .assigned { color:var(--ink) }
+#card .doc-actions { gap:7px }
+#card .doc-actions button { font-size:12px }
+#card .doc-actions .open-contracts { color:var(--accent); background:var(--tint); border-color:transparent }
+#card .doc-actions .open-contracts:hover { border-color:var(--accent) }
+#card .doc-actions small { flex-basis:100% }
+#card .sheet { background:none; border:0; padding:14px 0; border-top:1px solid var(--line); border-radius:0 }
+#card .sheet h3 { font-size:15px; margin:0 }
+#card .sheet .grid { gap:16px; margin:14px 0 0 }
+#card .grid :is(dd,dt) { margin:0 }
+#card .grid dt { color:var(--muted); margin-bottom:2px }
+#card .wiki-margin { background:var(--tint); color:var(--ink); border:none; border-inline-start:4px solid var(--ruby) }
+#card .wiki-margin span { color:var(--ink) }
+#card .wiki-margin small { color:var(--accent) }
+#card .doc-lookup .lookup-result { margin:0; padding:16px; background:var(--input); border-radius:12px; border:1px solid var(--line) }
+#card .doc-lookup p { margin:3px 0; color:var(--muted); font-size:13px }
+#card .doc-lookup button { margin-top:10px }
+.contract-source { font-size:11px; color:var(--muted); white-space:nowrap }
+#clientsView .filter-bar > label:first-child { flex-grow:2; max-width:none }
+#clientDirectory td { padding-block:14px }
+#clientDirectory tr:hover td { background:var(--stripe) }
+#clientDirectory button.text-action { text-align:left; font-weight:650; color:var(--accent) }
+@media(max-width:760px) {
+  #wikiView .wiki-view { grid-template-columns:minmax(0,1fr) }
+  #wikiView .wiki-sidebar { padding:14px }
+  #card .doc-actions button:not(.history-button) { flex:1 1 125px }
+  #docs { max-height:48dvh }
+}

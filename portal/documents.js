@@ -122,12 +122,58 @@ function sortedContracts(rows, order) {
     return direction === "asc" ? x - y : y - x;
   });
 }
+// A versão do PDF permanece intacta. Só completar pares inequívocos no mesmo vínculo.
+function portfolioContracts(data, result) {
+  const rows = (data.itens || []).map(item => ({ ...item, Origem: "PDF" }));
+  if (!result) return rows;
+  const digits = value => String(value ?? "").replace(/\D/g, "");
+  const identity = data.identificação || {};
+  const reg = digits(identity["Matrícula"]);
+  if ((reg && reg !== digits(result.reg)) ||
+      (digits(identity.CPF) && digits(identity.CPF) !== digits(result.cpf))) return rows;
+  const number = value => norm(value).replace(/\s/g,"");
+  const card = item => /\b(cartao|cartoes|rmc|rcc)\b/.test(norm([item.Grupo,item.Rubrica,item.Tipo].join(" ")));
+  const fromEli = [
+    ...(result.contracts || []).filter(c=>!/\b(?:suspens|suspend|exclu)/i.test(c.status||"")),
+    ...(result.cards || []).map(c=>({...c, isCard:true})),
+  ].map(c=>{
+    const total = Number(c.total), left = Number(c.remaining);
+    const amount = /^-?\d+(\.\d+)?$/.test(c.amount) ? Number(c.amount) : c.amount;
+    const item = {
+      Origem:"Eli", Contrato:c.number, Banco:c.bankName || c.bank,
+      Grupo:c.isCard ? "Cartão " + (c.type || "") : undefined,
+      "Valor da parcela":amount,
+      Parcela:c.remaining !== "" && c.remaining != null && Number.isInteger(total) && total>0 &&
+        Number.isInteger(left) && left>=0 && left<=total ? (total-left)+"/"+total : undefined,
+      "Situação":c.status, "Início":c.start, Fim:c.end, "Taxa":c.rate || c.estimatedRate,
+      "Quitação":c.settlement || c.estimatedSettlement, "Valor bruto":c.gross || c.displayGross,
+      "Empréstimo":c.loan, "Inclusão":c.included, Coeficiente:c.coefficient,
+    };
+    return Object.fromEntries(Object.entries(item).filter(([,value])=>value!=null && value!==""));
+  });
+  const counts = new Map();
+  for (const item of fromEli) {
+    const key = number(item.Contrato);
+    counts.set(key,(counts.get(key)||0)+1);
+  }
+  for (const item of fromEli) {
+    const key = number(item.Contrato);
+    const matches = reg && /\d/.test(key) && counts.get(key)===1
+      ? rows.filter(r=>r.Origem==="PDF" && number(r.Contrato)===key && card(r)===card(item)) : [];
+    if (matches.length!==1) { rows.push(item); continue; }
+    const row = matches[0];
+    for (const [field,value] of Object.entries(item)) {
+      if (field==="Origem") continue;
+      if (row[field]==null || row[field]==="") row[field]=value;
+      else if (String(row[field])!==String(value)) row[field+" · Eli"]=value;
+    }
+    row.Origem="PDF + Eli";
+  }
+  return rows;
+}
+
 function contractsPanel(items) {
   const root = node("div", null, "contracts-panel");
-  if (!items.length) {
-    root.append(node("p", "Nenhum contrato ou rubrica identificado."));
-    return root;
-  }
   const label = node("label", "Modo avançado", "advanced-toggle"),
     toggle = node("input");
   toggle.type = "checkbox";
@@ -154,21 +200,27 @@ function contractsPanel(items) {
     ["Cartões", []],
     ["Outras rubricas", []],
   ]);
-  for (const item of items) {
-    const kind = norm(
-      [item.Grupo, item.Rubrica, item["Discriminação"], item.Tipo].join(" "),
-    );
-    const card = /\b(cartao|cartoes|rmc|rcc)\b/.test(kind);
-    groups
-      .get(
-        card
-          ? "Cartões"
-          : "Contrato" in item || "Valor da parcela" in item || item.Banco
-            ? "Contratos"
-            : "Outras rubricas",
-      )
-      .push(item);
-  }
+  root.updateRows = (items) => {
+    for (const group of groups.values()) group.length=0;
+    for (const item of items) {
+      const kind = norm(
+        [item.Grupo, item.Rubrica, item["Discriminação"], item.Tipo].join(" "),
+      );
+      const card = /\b(cartao|cartoes|rmc|rcc)\b/.test(kind);
+      groups
+        .get(
+          card
+            ? "Cartões"
+            : "Contrato" in item || "Valor da parcela" in item || item.Banco
+              ? "Contratos"
+              : "Outras rubricas",
+        )
+        .push(item);
+    }
+    toolbar.hidden = note.hidden = !groups.get("Contratos").length && !groups.get("Cartões").length;
+    draw();
+    if (!items.length) content.append(node("p","Nenhum contrato ou rubrica identificado."));
+  };
   function draw() {
     content.replaceChildren();
     bankInfo.textContent = "";
@@ -188,7 +240,9 @@ function contractsPanel(items) {
       )) {
         const row = table.tBodies[0].insertRow();
         if (basic) {
-          row.insertCell().append(bankIcon(item));
+          const bank = row.insertCell();
+          bank.append(bankIcon(item));
+          if (item.Origem) bank.append(node("small",item.Origem,"contract-source"));
           row.insertCell().textContent = displayValue(
             "Valor",
             item["Valor da parcela"] ?? item.Valor,
@@ -225,17 +279,9 @@ function contractsPanel(items) {
     draw();
     root.closest(".dialog-body")?.scrollTo(0, 0);
   };
-  root.append(toolbar, bankInfo, content);
-  if (groups.get("Contratos").length || groups.get("Cartões").length)
-    root.append(
-      node(
-        "small",
-        "A pagar soma as parcelas restantes pelo valor atual. A quitação antecipada pode ter outro valor.",
-        "contract-note",
-      ),
-    );
-  else toolbar.hidden = true;
-  draw();
+  const note = node("small","A pagar soma as parcelas restantes pelo valor atual. A quitação antecipada pode ter outro valor.","contract-note");
+  root.append(toolbar,bankInfo,content,note);
+  root.updateRows(items);
   return root;
 }
 function assignmentStrip(clientId) {
