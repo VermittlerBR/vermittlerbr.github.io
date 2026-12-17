@@ -193,6 +193,14 @@ function renderLookup(root,d,at,previous,compact=false){
     cell.classList.toggle("gain",amount>0);
     cell.classList.toggle("loss",amount<0);
   }
+  function contractBank(td,c){
+    bankCell(td,c.bankName||c.bank||"Banco não identificado");
+    td.append(node("span",show(c.number)));
+    if(c.number){
+      const copy=button("",async()=>{try{await navigator.clipboard.writeText(String(c.number));panelNotice("Contrato copiado.");}catch{panelNotice("Selecione o número para copiar.");}});
+      copy.className="si-copy";copy.setAttribute("aria-label","Copiar contrato "+c.number);td.append(copy);
+    }
+  }
   const box=group("Contratos"),bar=node("div",null,"refin-bar");
   box.classList.add("contract-editor");
   bar.append(box.firstChild);
@@ -248,12 +256,7 @@ function renderLookup(root,d,at,previous,compact=false){
   }
   for(const c of contracts){
     const tr=tableRefin.tBodies[0].insertRow(),td=tr.insertCell();
-    bankCell(td,c.bankName||c.bank||"Banco não identificado");
-    td.append(node("span",show(c.number)));
-    if(c.number){
-      const copy=button("",async()=>{try{await navigator.clipboard.writeText(String(c.number));panelNotice("Contrato copiado.");}catch{panelNotice("Selecione o número para copiar.");}});
-      copy.className="si-copy";copy.setAttribute("aria-label","Copiar contrato "+c.number);td.append(copy);
-    }
+    contractBank(td,c);
     const inputs={};
     function edit(key,initial,integer=false){
       const cell=tr.insertCell(),wrap=node("label",null,"pencil");
@@ -333,14 +336,14 @@ function renderLookup(root,d,at,previous,compact=false){
     if(s.includes(","))s=s.replaceAll(".","").replace(",",".");
     return /^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN;
   }
-  const select=field("Tabela comercial",node("select"));
+  const select=field("Tabela de Portabilidade",node("select"));
   select.append(new Option("Simulação manual · Refinanciamento",""),new Option("Simulação manual · Redução","reduce"));
   offers.forEach((o,i)=>select.append(new Option(o.label,String(i))));
   const margin=decimal("Margem do Refin (R$)",(d.refinMargin||"0,00").replace(/R\$\s*/,""));
   const coef=decimal("Coeficiente do Refin",d.refinCoefficient||"");
-  const summary=node("div",null,"si-summary"),output=node("div");
+  const summary=node("tfoot",null,"si-summary"),output=node("div");
   summary.setAttribute("aria-live","polite");
-  sim.append(controls,summary,output);
+  sim.append(output,controls);
   root.append(sim);
   const initial=coef.value,choices=new Map();
   function describeBank(value,code){
@@ -400,24 +403,23 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     return panel;
   }
   const share=node("div",null,"proposal-wrap");
-  const header=node("div",null,"port-header");
+  const header=node("div",null,"port-header refin-bar");
   const generate=button("Enviar proposta",()=>{});
   generate.className="proposal-action";
   generate.title="Gerar mensagem para WhatsApp";
   header.append(sim.querySelector("h3"),select.parentNode,generate);
   sim.prepend(header);
-  sim.insertBefore(share,summary);
+  sim.insertBefore(share,output);
   function calculate(){
     share.replaceChildren();
     const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
-    generate.disabled=true;
-    generate.hidden=reduce;
+    generate.onclick=null;
     margin.disabled=reduce;
     coef.parentNode.firstChild.textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
     const k=number(coef.value),extra=reduce?0:number(margin.value);
     summary.replaceChildren();output.replaceChildren();
     if(!(k>0&&k<=1)||!Number.isFinite(extra)||extra<0){
-      summary.append(node("span","Informe um coeficiente maior que zero e até 1 e uma margem não negativa."));return;
+      output.append(node("p","Informe um coeficiente maior que zero e até 1 e uma margem não negativa."));return;
     }
     const cents=v=>Math.round(v*100)/100;
     const rows=[];
@@ -436,46 +438,92 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
       rows.push({...c,bank:c.bankName||c.bank,amount:money(amount),balance:money(balance),next:money(next),
         delta:cents(reduce?amount-next:change),contract:c,selected:choices.get(c)??false});
     }
+    const cols=["Banco","Taxa estimada","Prazo","Parcela",...(reduce?["Nova parcela","Margem oriunda"]:[]),"Quitação",...(reduce?[]:["Troco"]),""];
+    const t=dataTable(cols,"Simulação por contrato"),scroll=node("div",null,"si-scroll");
+    const includeAll=node("input");
+    includeAll.type="checkbox";
+    includeAll.setAttribute("aria-label","Incluir todos na portabilidade");
+    includeAll.disabled=!rows.length;
+    t.tHead.rows[0].lastElementChild.append(includeAll);
+    t.append(summary);
+    scroll.append(t);output.append(scroll);
     function update(){
-      summary.replaceChildren();
       const chosen=rows.filter(r=>r.selected);
       const bonus=chosen.length?cents(extra/k):0;
-      const total=cents(chosen.reduce((sum,r)=>sum+r.delta,bonus));
+      const sum=read=>cents(chosen.reduce((sum,r)=>sum+read(r),0));
+      const total=cents(sum(r=>r.delta)+bonus);
       share.replaceChildren();
-      if(!reduce){
+      includeAll.checked=!!rows.length&&chosen.length===rows.length;
+      includeAll.indeterminate=!!chosen.length&&!includeAll.checked;
+      for(const r of rows){
+        r.check.checked=r.selected;
+        signed(r.release,r.selected?r.delta:0);
+        r.release.setAttribute("aria-pressed",String(r.selected));
+      }
+      generate.onclick=null;
+      if(!reduce && chosen.length && total>0 && Number.isFinite(total)){
         generate.onclick=()=>{
           share.replaceChildren(proposal(chosen,total,offer,extra));
           share.querySelector("input").focus();
         };
-        generate.disabled=!chosen.length||!(total>0)||!Number.isFinite(total);
-
-        if(generate.disabled)share.append(node("small","Selecione contratos com troco total positivo."));
       }
-      for(const [label,value] of [["Selecionados",chosen.length+" de "+rows.length],
-        ...(!reduce?[["Liberado pela margem",money(bonus)]]:[]),
-        [reduce?"Economia mensal":"Troco total estimado",money(total)]]){
-        const part=node("div"),amount=node("strong",value);
-        if(label!=="Selecionados")amount.className=value.includes("-")?"loss":/[1-9]/.test(value)?"gain":"";
-        part.append(node("small",label),amount);summary.append(part);
+      summary.replaceChildren();
+      const foot=summary.insertRow();
+      const cells=cols.map(()=>foot.insertCell());
+      function subtotal(column,label,value){
+        const strong=node("strong",money(value));
+        if(value<0)strong.className="loss";
+        cells[cols.indexOf(column)].append(node("small",label),strong);
       }
+      subtotal("Parcela","Parcela",sum(r=>number(r.contract.amount)));
+      if(reduce)subtotal("Nova parcela","Nova parcela",sum(r=>number(r.next)));
+      if(bonus)subtotal("Quitação","Liberado pela margem",bonus);
+      subtotal(reduce?"Margem oriunda":"Troco",reduce?"Economia mensal":"Total liberado",total);
     }
-    update();
-    if(!rows.length){output.append(node("p","Nenhum contrato com dados suficientes para esta simulação."));return;}
-    const cols=["Incluir","Banco","Contrato","Parcela","Quitação",...(reduce?["Nova parcela","Margem oriunda"]:["Troco estimado"])];
-    const t=dataTable(cols,"Simulação por contrato"),scroll=node("div",null,"si-scroll");
-    scroll.append(t);output.append(scroll);
+    includeAll.onchange=()=>{
+      for(const r of rows){r.selected=includeAll.checked;choices.set(r.contract,r.selected);}
+      update();
+    };
+    if(!rows.length){
+      const message=t.tBodies[0].insertRow().insertCell();
+      message.colSpan=cols.length;message.className="no-offer";
+      message.textContent="Nenhum contrato elegível para esta simulação.";
+    }
     for(const r of rows){
       const tr=t.tBodies[0].insertRow(),check=node("input");
-      check.type="checkbox";check.checked=r.selected;check.setAttribute("aria-label","Incluir contrato "+r.number);
+      const id=r.number||tr.rowIndex;
+      check.type="checkbox";check.setAttribute("aria-label","Incluir contrato "+id);
       check.onchange=()=>{r.selected=check.checked;choices.set(r.contract,r.selected);update()};
-      tr.insertCell().append(check);bankCell(tr.insertCell(),r.bank);
-      for(const v of [r.number,r.amount,r.balance,...(reduce?[r.next]:[])])tr.insertCell().textContent=v;
+      contractBank(tr.insertCell(),r.contract);
+      tr.insertCell().textContent=fmt(number(r.estimatedRate??r.rate??0))+"%";
+      const wrap=node("label",null,"pencil"),term=node("input");
+      term.value=r.remaining;term.inputMode="numeric";term.dataset.field="remaining";
+      term.setAttribute("aria-label","Prazo restante · "+id);
+      term.onfocus=()=>term.select();
+      term.onkeydown=e=>{if(e.key==="Enter")term.blur()};
+      term.onchange=()=>{
+        const source=entries.find(item=>item.c===r.contract).inputs.remaining;
+        if(!/^\d+$/.test(term.value)||(+r.total>0&&+term.value>+r.total)){
+          term.value=source.value;
+          panelNotice("Confira o prazo restante do contrato.");
+          return;
+        }
+        source.value=term.value;
+        source.dispatchEvent(new Event("input"));
+      };
+      wrap.append(term);tr.insertCell().append(wrap);
+      tr.insertCell().textContent=r.amount;
+      if(reduce)tr.insertCell().textContent=r.next;
       const release=button("",()=>check.click());
       release.className="reveal-release";
-      release.setAttribute("aria-label","Alternar simulação do contrato "+r.number);
-      const display=()=>{signed(release,r.selected?r.delta:0);release.setAttribute("aria-pressed",String(r.selected));};
-      check.addEventListener("change",display);display();tr.insertCell().append(release);
+      release.setAttribute("aria-label","Alternar simulação do contrato "+id);
+      if(reduce)tr.insertCell().append(release);
+      tr.insertCell().textContent=r.balance;
+      if(!reduce)tr.insertCell().append(release);
+      tr.insertCell().append(check);
+      Object.assign(r,{release,check});
     }
+    update();
   }
   select.onchange=()=>{
     choices.clear();const o=offers[select.selectedIndex-2];
@@ -494,18 +542,17 @@ function configureSearch(){
   ++lookupRevision;
 }
 let lookupRevision=0;
-async function restoreLastLookup(){
+async function restoreLastLookup(saved){
   const revision=++lookupRevision, out=el("lookupOutput");
   out.textContent="Recuperando última consulta…";
   try {
-    const {identifier}=await api("lookups/last");
+    const {identifier}=saved || await api("lookups/last");
     if(revision!==lookupRevision || activeView!=="lookupView")return;
     if(!identifier){out.textContent="Pesquise por CPF, telefone ou matrícula para abrir a ficha.";return;}
     const [type,value]=identifier.includes(":")?identifier.split(":"):["cpf",identifier];
     el("lookupType").value=type;
     configureSearch();
     el("lookupCpf").value=type==="cpf"?value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4"):value;
-    el("forgetLookup").hidden=false;
     lookupPanel(out,type==="cpf"?{cpf:value,restore:true}:{type,value,restore:true},true);
   } catch(error){if(revision===lookupRevision)out.textContent=error.message;}
 }
@@ -513,19 +560,6 @@ document.getElementById("lookupCpf").oninput=()=>{
   ++lookupRevision;
   const out=el("lookupOutput");
   if(!out.childElementCount)out.textContent="";
-};
-document.getElementById("forgetLookup").onclick=async e=>{
-  const control=e.currentTarget;
-  control.disabled=true;
-  const revision=++lookupRevision;
-  try {
-    await api("lookups/forget",{});
-    if(revision===lookupRevision){
-      control.hidden=true;
-      el("lookupForm").reset();
-    }
-  }catch(error){report(error);}
-  finally{control.disabled=false;}
 };
 document.getElementById("lookupType").onchange=()=>{configureSearch();el("lookupCpf").focus()};
 document.getElementById("lookupForm").onreset=()=>{++lookupRevision;el("lookupOutput").replaceChildren();queueMicrotask(configureSearch);};
@@ -536,11 +570,11 @@ document.getElementById("lookupForm").onsubmit=e=>{
   try{value=normalizeSearch(type,input.value);}
   catch(error){out.textContent=error.message;input.focus();return;}
   if(type==="telefone")input.value=value.replace(/^(\d{2})(\d{5})(\d{4})$/,"($1) $2-$3");
-  ++lookupRevision;el("forgetLookup").hidden=false;
+  ++lookupRevision;
   lookupPanel(out,type==="cpf"?{cpf:value}:{type,value},true);
 };
 window.addEventListener("workspace-logout",()=>{
-  el("forgetLookup").hidden=true;el("lookupForm").reset();el("lookupOutput").replaceChildren();
+  el("lookupForm").reset();el("lookupOutput").replaceChildren();
 });
 
 window.addEventListener("scroll",()=>document.getElementById("bankHint")?.remove(),true);

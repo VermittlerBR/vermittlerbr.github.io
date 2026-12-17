@@ -14,7 +14,7 @@ const routes = {
 const navButtons = Array.from(
   el("workspaceNav").querySelectorAll("[data-view]"),
 );
-function showWorkspace(view) {
+function showWorkspace(view,saved) {
   closePanel();
   if (activeView === "wikiView" && view !== activeView && el("card").hidden)
     resetCard();
@@ -28,7 +28,7 @@ function showWorkspace(view) {
       configureSearch();
       el("lookupCpf").value = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
       lookupPanel(el("lookupOutput"), {cpf});
-    } else if (!el("lookupOutput").childElementCount) restoreLastLookup();
+    } else if (!el("lookupOutput").childElementCount) restoreLastLookup(saved);
   }
   ++viewRequest;
   for (const button of navButtons) {
@@ -47,7 +47,7 @@ function routeFromLocation() {
   const view = Object.keys(routes).find(
     (id) => "#" + routes[id] === location.hash,
   );
-  return !view || (view === "employeesView" && profile?.role !== "dono")
+  return !view || (view === "employeesView" && profile && profile.role !== "dono")
     ? "documentsView"
     : view;
 }
@@ -64,6 +64,8 @@ function openLookupTab(cpf) {
 function navigateWorkspace(view) {
   if (view === "lookupView" && profile) return openLookupTab();
   if (!profile) return;
+  if(view==="profileView" && view===activeView)return;
+  if(profile.lookupOnly){location.assign("/#"+routes[view]);return;}
   const url=view==="lookupView"?"/consulta/":"/#"+routes[view];
   if(location.pathname+location.hash!==url)history.pushState(null,"",url);
   window.scrollTo(0,0);
@@ -75,13 +77,14 @@ for (const button of navButtons)
 el("backDesk").onclick=()=>navigateWorkspace("documentsView");
 window.addEventListener("popstate", () => {
   if (profile) {
+    if(routeFromLocation()==="lookupView" || profile.lookupOnly){location.reload();return;}
     showWorkspace(routeFromLocation());
     loadView().catch(report);
   }
 });
 window.addEventListener("workspace-logout", () => {
   ++viewRequest;
-  window.clearPortalComponent(el("activityReport"));
+  window.clearPortalComponent?.(el("activityReport"));
   if (logoUrl) URL.revokeObjectURL(logoUrl);
   logoUrl = logoTenant = "";
   el("tenantLogo").hidden = true;
@@ -102,7 +105,7 @@ window.addEventListener("workspace-logout", () => {
   document.title = "Atendimento · Vermittler";
 });
 el("workflowCategory").onchange = () => loadView().catch(report);
-async function updateWorkspace(me) {
+async function updateWorkspace(me,initialView) {
   const categories = el("workflowCategory"),
     selected = categories.value;
   categories.replaceChildren(
@@ -116,7 +119,7 @@ async function updateWorkspace(me) {
   const view = routeFromLocation();
   if (view !== activeView || !navButtons.some(b=>b.getAttribute("aria-current")==="page")) showWorkspace(view);
   loadLogo(me);
-  await loadView();
+  await loadView(view===initialView?me:null);
 }
 async function loadLogo(me) {
   if (me.company?.hasLogo && logoTenant !== me.email) {
@@ -301,8 +304,32 @@ function drawStaff() {
 }
 el("staffQuery").oninput = el("staffRole").onchange = drawStaff;
 
-async function loadView() {
-  const request = ++viewRequest;
+async function loadView(initial=null) {
+  const request = ++viewRequest, view=activeView;
+  if(view==="lookupView")return;
+  if(view==="profileView"){
+    el("storagePolicy").hidden=true;
+    el("profileForm").hidden=true;
+    const me=initial||await api("me?view=profileView");
+    if(request!==viewRequest)return;
+    profile=me;
+    settings(me);
+    el("profileForm").hidden=false;
+    return;
+  }
+  if(view==="documentsView"){
+    const [me]=await Promise.all([initial||api("me?view=documentsView"),loadLibrary(),import("/charts.bundle.js")]);
+    if(request!==viewRequest)return;
+    profile=me;
+    renderDashboard();
+    drawDates();
+    return;
+  }
+  if(view==="clientsView"){
+    await withSkeleton(el("clientDirectory"),loadLibrary());
+    if(request===viewRequest)drawDirectory();
+    return;
+  }
   if (activeView === "employeesView") {
     const result = await withSkeleton(el("employees"),api("employees"));
     if(request === viewRequest) {staff=result;drawStaff();}
@@ -323,13 +350,20 @@ async function loadView() {
   let flow;
   try {
     const requestFlow = api("workflow?category="+encodeURIComponent(category));
-    flow = await (section === "wikiView" ? withSkeleton(el("docs"),requestFlow) : requestFlow);
+    if(section==="wikiView"){
+      [flow]=await Promise.all([requestFlow,withSkeleton(el("docs"),loadLibrary())]);
+    }else{
+      const [result,assigned]=await Promise.all([requestFlow,api("marks"),import("/charts.bundle.js")]);
+      if(request!==viewRequest)return;
+      marks=assigned;
+      flow=result;
+    }
   }
   catch(error) {
     if(request !== viewRequest) return;
     workflowData=null;flowClients.clear();
     if(section === "activityView") {
-      window.clearPortalComponent(el("activityReport"));
+      window.clearPortalComponent?.(el("activityReport"));
       el("activityLoading").hidden = true;
       el("activityReport").hidden = false;
       el("activityReport").setAttribute("aria-busy","false");

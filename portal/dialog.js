@@ -1,3 +1,15 @@
+function dataTable(labels, caption) {
+  const table = node("table");
+  table.setAttribute("aria-label", caption);
+  const header = table.createTHead().insertRow();
+  for (const label of labels) {
+    const th = node("th", label);
+    th.scope = "col";
+    header.append(th);
+  }
+  table.createTBody();
+  return table;
+}
 const loadingColumns = {
   employees:["Funcionário","Perfil","Permissões","Gerenciar"],
   clientDirectory:["Cliente","Documentos","Atendente","Operacional"],

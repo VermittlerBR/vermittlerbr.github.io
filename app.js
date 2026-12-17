@@ -20,9 +20,9 @@ function paintMarks() {
     }
     drawCaseState(client);
   }
-  render();
-  drawDirectory();
-  renderDashboard();
+  if(activeView==="wikiView")render();
+  if(activeView==="clientsView")drawDirectory();
+  if(activeView==="documentsView" && window.renderOverview)renderDashboard();
 }
 function signButton(d,role,label) {
   const b=node("button",label);
@@ -69,9 +69,11 @@ function leave(message = "") {
   el("desk").hidden = el("exit").hidden = true;
   el("entry").hidden = false;
   ++refreshRequest;
+  library=null;
+  ++markEpoch;
   resetCard();
   overviewCategory = "";
-  window.clearPortalComponent(el("overviewArea"));
+  window.clearPortalComponent?.(el("overviewArea"));
   docs = [];
   el("query").value = el("category").value = el("assignment").value = "";
   marks = [];
@@ -396,8 +398,9 @@ async function openCard(d) {
   }
   el("wikiEmpty").querySelector("h2").textContent = "Carregando ficha…";
   el("wikiEmpty").querySelector("p").textContent = "";
+  let pdf;
   try {
-    await withSkeleton(el("card"),api(path + "open", {}));
+    [,pdf]=await withSkeleton(el("card"),Promise.all([api(path + "open", {}),import("/portal/pdf.js"),loadConsultation()]));
   } catch (error) {
     if (request !== cardRequest) return;
     resetCard();
@@ -516,74 +519,61 @@ async function openCard(d) {
       actions.append(signButton(d,role,"Assinar como "+label));
     }
   }
-  actions.prepend(...pdfActions(d, path));
+  actions.prepend(...pdf.pdfActions(d, path));
   if (d.bytes) actions.append(node("small", "Registrado · " + Math.ceil(d.bytes / 1024) + " KB"));
   el("card").scrollTop = 0;
 }
-async function refresh() {
-  const request = ++refreshRequest;
-  const wallet = !profile && location.hash === "#carteira";
-  let preview=false;
-  const pending=Promise.all([
-    api("docs"),
-    api("marks"),
-    api("me").then(me=>{
-      if(wallet && request===refreshRequest && location.hash==="#carteira" && !settled){
-        preview=true;
-        el("accountName").textContent=me.name;
-        el("profile").textContent=roleName[me.role]||me.role;
-        el("tenantName").textContent=me.company?.name||me.name;
-        el("employeeTab").hidden=me.role!=="dono";
-        el("clientCount").textContent="";
-        showWorkspace("clientsView");
-        el("desk").inert=true;
-        el("boot").hidden=el("entry").hidden=true;
-        el("desk").hidden=false;
-      }
-      return me;
-    }),
-    api("site/ping"),
-  ]);
-  let settled=false;
-  let result;
-  try {
-    result=await (wallet?withSkeleton(el("clientDirectory"),pending):pending);
-  } catch(error) {
-    if(preview && request===refreshRequest){el("desk").hidden=true;el("entry").hidden=false;}
-    throw error;
-  } finally {
-    settled=true;
-    if(preview)el("desk").inert=false;
+const scripts=new Map();
+function loadScript(src){
+  if(!scripts.has(src)){
+    const script=document.createElement("script");
+    script.src=src;
+    script.async=false;
+    scripts.set(src,new Promise((resolve,reject)=>{
+      script.onload=resolve;
+      script.onerror=()=>{scripts.delete(src);script.remove();reject(Error("Não foi possível carregar a consulta. Atualize a página."));};
+    }));
+    document.head.append(script);
   }
-  if (request !== refreshRequest) return;
-  const [records,assigned,me,ping]=result;
-  profile = me;
-  session.role = me.role;
-  docs = records.map(({ sheet, ...record }) => {
-    let data = {};
-    try {
-      data = (typeof sheet === "string" ? JSON.parse(sheet) : sheet) || {};
-    } catch {
-      /* Older PDFs can lack a readable sheet. */
-    }
-    return { ...record, data, category: categoryOf(data) };
-  });
-  const categorySelect = el("category"),
-    previous = categorySelect.value;
-  const categories = [...new Set(docs.map((d) => categoryOf(d.data)))].sort(
-    (a, b) => a.localeCompare(b, "pt-BR"),
-  );
-  categorySelect.replaceChildren(
-    new Option("Todos os documentos", ""),
-    ...categories.map((c) => new Option(c, c)),
-  );
-  if (categories.includes(previous)) categorySelect.value = previous;
-  if (!categories.includes(overviewCategory)) overviewCategory = "";
-  marks = assigned;
-  markRevision=ping.revision;
-  ++markEpoch;
-  el("accountName").textContent = me.name;
-  el("profile").textContent = roleName[me.role] || me.role;
+  return scripts.get(src);
+}
+function loadConsultation(){
+  return Promise.all(["/portal/bancos.js","/portal/documents.js","/portal/busca.js","/portal/consultas.js"].map(loadScript));
+}
+let library=null;
+const usesLibrary=view=>["documentsView","clientsView","wikiView"].includes(view);
+function loadLibrary(){
+  if(library)return library;
+  const pending=Promise.all([api("docs"),api("marks"),api("site/ping")]).then(([records,assigned,ping])=>{
+    if(library!==pending)return;
+    docs = records.map(({ sheet, ...record }) => {
+      let data = {};
+      try {
+        data = (typeof sheet === "string" ? JSON.parse(sheet) : sheet) || {};
+      } catch {
+        /* Older PDFs can lack a readable sheet. */
+      }
+      return { ...record, data, category: categoryOf(data) };
+    });
+    const categorySelect = el("category"),
+      previous = categorySelect.value;
+    const categories = [...new Set(docs.map((d) => categoryOf(d.data)))].sort(
+      (a, b) => a.localeCompare(b, "pt-BR"),
+    );
+    categorySelect.replaceChildren(
+      new Option("Todos os documentos", ""),
+      ...categories.map((c) => new Option(c, c)),
+    );
+    if (categories.includes(previous)) categorySelect.value = previous;
+    if (!categories.includes(overviewCategory)) overviewCategory = "";
+    marks = assigned;
+    markRevision=ping.revision;
+    ++markEpoch;
+  }).catch(error=>{if(library===pending)library=null;throw error;});
+  library=pending;
+  return pending;
+}
+function settings(me){
   el("avatar").hidden = !me.photo;
   if (me.photo) el("avatar").src = me.photo;
   el("profileForm").elements.name.value = me.name;
@@ -597,6 +587,31 @@ async function refresh() {
     const mb = n => (n/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2});
     el("storageUsage").textContent = mb(me.storage.used)+" de "+mb(me.storage.quotaBytes)+" MB";
   }
+}
+async function refresh(){
+  const request=++refreshRequest;
+  library=null;
+  ++markEpoch;
+  const view=routeFromLocation();
+  if(view==="lookupView"){
+    const [saved]=await Promise.all([api("lookups/last"),loadConsultation()]);
+    if(request!==refreshRequest)return;
+    profile={lookupOnly:true,permissions:saved.permissions};
+    el("boot").hidden=el("entry").hidden=true;
+    el("desk").hidden=false;
+    showWorkspace(view,saved);
+    return;
+  }
+  // A visão geral usa os três recursos. Outras telas só carregam o que exibem.
+  const identity=api("me?view="+view);
+  const me=view==="documentsView"
+    ? (await Promise.all([identity,loadLibrary(),import("/charts.bundle.js")]))[0]
+    : await identity;
+  if(request!==refreshRequest)return;
+  profile=me;
+  session.role=me.role;
+  el("accountName").textContent = me.name;
+  el("profile").textContent = roleName[me.role] || me.role;
   el("team").hidden = me.role !== "dono";
   el("boot").hidden = true;
   el("desk").hidden = el("exit").hidden = false;
@@ -604,11 +619,7 @@ async function refresh() {
   el("desk").after(el("status"));
   el("employeeTab").hidden = me.role !== "dono";
   el("tenantName").textContent = me.company?.name || me.name;
-  render();
-  renderDashboard();
-  drawDates();
-  drawDirectory();
-  await updateWorkspace(me);
+  await updateWorkspace(me,view);
 }
 async function connect(data) {
   session = data;
@@ -747,12 +758,12 @@ async function start() {
     await refresh();
   }
 }
-start().catch(report).finally(() => {
+document.addEventListener("DOMContentLoaded",()=>start().catch(report).finally(() => {
   el("boot").hidden = true;
   if (el("desk").hidden) el("entry").hidden = false;
-});
+}));
 setInterval(() => {
-  if (session) api("site/ping").then(async({revision})=>{
+  if (session && profile && !document.hidden && (usesLibrary(activeView)||activeView==="activityView")) api("site/ping").then(async({revision})=>{
     if (revision==null || revision===markRevision || !profile) return;
     const epoch=markEpoch;
     const rows=await api("marks");
@@ -803,7 +814,8 @@ function updateDeadlines(){
   }
 }
 setInterval(updateDeadlines,30000);
-function comparePair(row){
+async function comparePair(row){
+  const [{pdfActions}]=await Promise.all([import("/portal/pdf.js"),loadLibrary()]);
   const pair=node("div","","compare-pair");
   const dialog=openPanel("Comparar documentos",pair);
   for(const [id,label] of [[row.doc,"Marcado para exclusão"],[row.replacement,"Versão de referência"]]){

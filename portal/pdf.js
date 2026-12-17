@@ -1,4 +1,4 @@
-function pdfActions(doc, path, comparison) {
+export function pdfActions(doc, path, comparison) {
   const name =
     [doc.category, doc.data.nome || doc.label, doc.issued]
       .filter(Boolean)
