@@ -22,7 +22,8 @@ function lookupPanel(container,identity,request=false){
       const waiting=["waiting","running"].includes(r.state);
       content.replaceChildren();
       if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc);
-      retry.hidden=waiting||r.state==="unavailable"||profile?.permissions?.manage===false;
+      if(r.expiresAt)state.textContent+=" · Válida até "+new Date(r.expiresAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+      retry.hidden=!!r.expiresAt||waiting||r.state==="unavailable"||profile?.permissions?.manage===false;
       retry.textContent=r.state==="idle"?"Consultar CPF":"Consultar novamente";
       if(waiting)setTimeout(()=>load(false),document.hidden?30000:5000);
     }catch(e){state.textContent=e.message;retry.hidden=false;}
