@@ -318,7 +318,9 @@ async function refresh() {
     token = adminToken;
   el("refresh").disabled = true;
   try {
-    const data = await post("admin/overview");
+    const pending = post("admin/overview");
+    const [data] = await Promise.all(["adminCharts","companies","accounts","subscriptions","limits"]
+      .map(id=>withSkeleton(el(id),pending)));
     if (!adminToken || token !== adminToken || request !== latest) return;
     report = data;
     agentSetup();

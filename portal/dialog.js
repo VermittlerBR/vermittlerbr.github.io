@@ -1,4 +1,21 @@
 // O mesmo painel serve formulários existentes e consultas criadas ao abrir uma ficha.
+// Preserve os dados anteriores durante atualizações e descarte apenas o indicador desta chamada.
+async function withSkeleton(area, request) {
+  if (area.childElementCount) return request;
+  const id = Symbol();
+  area.loadingId = id;
+  area.classList.add("skeleton");
+  area.setAttribute("aria-busy","true");
+  try { return await request; }
+  finally {
+    if (area.loadingId === id) {
+      area.classList.remove("skeleton");
+      area.removeAttribute("aria-busy");
+      delete area.loadingId;
+    }
+  }
+}
+
 function openPanel(title, content, trigger = document.activeElement) {
   closePanel();
   const dialog = document.createElement("dialog");

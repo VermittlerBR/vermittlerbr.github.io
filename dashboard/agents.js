@@ -9,7 +9,7 @@ async function loadAgents(){
   if(!adminToken||!report||agentsLoading)return;
   agentsLoading=true;
   try{
-    const {agents,queues,logos=[]}=await post("admin/agents");
+    const {agents,queues,logos=[]}=await withSkeleton(el("agentList"),post("admin/agents"));
     const area=el("agentList");
     area.replaceChildren();
     if(el("logoCatalog")?.dataset.count!==String(logos.length)){

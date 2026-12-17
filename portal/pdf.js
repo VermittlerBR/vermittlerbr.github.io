@@ -37,7 +37,7 @@ function pdfActions(doc, path, comparison) {
       task?.destroy();
     });
     try {
-      const blob = await original();
+      const blob = await withSkeleton(message,original());
       if (!dialog.open) return;
       const tools = node("div", "", "doc-actions");
       tools.append(button("Baixar PDF", () => save(blob)));
@@ -54,7 +54,7 @@ function pdfActions(doc, path, comparison) {
         cMapUrl: "/portal/pdfjs/cmaps/",
         cMapPacked: true,
       });
-      const pdf = await task.promise;
+      const pdf = await withSkeleton(message,task.promise);
       if (!dialog.open) return;
       const viewport = node("div", "", "page-scroll"),
         canvas = node("canvas");

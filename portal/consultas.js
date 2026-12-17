@@ -6,6 +6,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
   const retry=button("Consultar novamente",()=>load(true));
   retry.className="secondary";retry.hidden=true;
   box.append(title,content,retry);
+  content.classList.add("skeleton");
   let loading=false,startedAt=Date.now();
   async function load(start){
     if(loading || !box.isConnected)return;
@@ -21,6 +22,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
       if(r.state==="waiting"&&!r.error && r.availability!=="ready")
         state.textContent+=r.availability==="login"?" · Aguardando login na Eli":" · Servidor offline";
       const waiting=["waiting","running"].includes(r.state);
+      content.classList.toggle("skeleton",waiting&&!r.result);
       content.replaceChildren();
       onResult?.(r.result?.scheme==="SIAPE" ? r.result : null);
       if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc);
@@ -32,7 +34,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
         const delay=active&&Date.now()-startedAt<20000?(r.state==="running"?2000:3000):5000;
         setTimeout(()=>load(false),document.hidden?30000:delay);
       }
-    }catch(e){state.textContent=e.message;retry.hidden=false;}
+    }catch(e){content.classList.remove("skeleton");state.textContent=e.message;retry.hidden=false;}
     finally{loading=false;}
   }
   load(request);
@@ -398,10 +400,18 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     return panel;
   }
   const share=node("div",null,"proposal-wrap");
-  sim.append(share);
+  const header=node("div",null,"port-header");
+  const generate=button("Enviar proposta",()=>{});
+  generate.className="proposal-action";
+  generate.title="Gerar mensagem para WhatsApp";
+  header.append(sim.querySelector("h3"),select.parentNode,generate);
+  sim.prepend(header);
+  sim.insertBefore(share,summary);
   function calculate(){
     share.replaceChildren();
     const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
+    generate.disabled=true;
+    generate.hidden=reduce;
     margin.disabled=reduce;
     coef.parentNode.firstChild.textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
     const k=number(coef.value),extra=reduce?0:number(margin.value);
@@ -433,12 +443,12 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
       const total=cents(chosen.reduce((sum,r)=>sum+r.delta,bonus));
       share.replaceChildren();
       if(!reduce){
-        const generate=button("Gerar mensagem para WhatsApp",()=>{
+        generate.onclick=()=>{
           share.replaceChildren(proposal(chosen,total,offer,extra));
           share.querySelector("input").focus();
-        });
+        };
         generate.disabled=!chosen.length||!(total>0)||!Number.isFinite(total);
-        share.append(generate);
+
         if(generate.disabled)share.append(node("small","Selecione contratos com troco total positivo."));
       }
       for(const [label,value] of [["Selecionados",chosen.length+" de "+rows.length],
@@ -481,10 +491,44 @@ function configureSearch(){
   input.setAttribute("aria-label",type.selectedOptions[0].text);
   input.placeholder={cpf:"000.000.000-00",telefone:"(11) 99999-9999",matricula:"116.017-3"}[type.value];
   input.value="";
-  el("lookupOutput").replaceChildren();
+  ++lookupRevision;
 }
+let lookupRevision=0;
+async function restoreLastLookup(){
+  const revision=++lookupRevision, out=el("lookupOutput");
+  out.textContent="Recuperando última consulta…";
+  try {
+    const {identifier}=await withSkeleton(out,api("lookups/last"));
+    if(revision!==lookupRevision || activeView!=="lookupView")return;
+    if(!identifier){out.textContent="Pesquise por CPF, telefone ou matrícula para abrir a ficha.";return;}
+    const [type,value]=identifier.includes(":")?identifier.split(":"):["cpf",identifier];
+    el("lookupType").value=type;
+    configureSearch();
+    el("lookupCpf").value=type==="cpf"?value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4"):value;
+    el("forgetLookup").hidden=false;
+    lookupPanel(out,type==="cpf"?{cpf:value,restore:true}:{type,value,restore:true},true);
+  } catch(error){if(revision===lookupRevision)out.textContent=error.message;}
+}
+document.getElementById("lookupCpf").oninput=()=>{
+  ++lookupRevision;
+  const out=el("lookupOutput");
+  if(!out.childElementCount)out.textContent="";
+};
+document.getElementById("forgetLookup").onclick=async e=>{
+  const control=e.currentTarget;
+  control.disabled=true;
+  const revision=++lookupRevision;
+  try {
+    await api("lookups/forget",{});
+    if(revision===lookupRevision){
+      control.hidden=true;
+      el("lookupForm").reset();
+    }
+  }catch(error){report(error);}
+  finally{control.disabled=false;}
+};
 document.getElementById("lookupType").onchange=()=>{configureSearch();el("lookupCpf").focus()};
-document.getElementById("lookupForm").onreset=()=>queueMicrotask(configureSearch);
+document.getElementById("lookupForm").onreset=()=>{++lookupRevision;el("lookupOutput").replaceChildren();queueMicrotask(configureSearch);};
 document.getElementById("lookupForm").onsubmit=e=>{
   e.preventDefault();
   const type=el("lookupType").value,input=el("lookupCpf"),out=el("lookupOutput");
@@ -492,10 +536,11 @@ document.getElementById("lookupForm").onsubmit=e=>{
   try{value=normalizeSearch(type,input.value);}
   catch(error){out.textContent=error.message;input.focus();return;}
   if(type==="telefone")input.value=value.replace(/^(\d{2})(\d{5})(\d{4})$/,"($1) $2-$3");
+  ++lookupRevision;el("forgetLookup").hidden=false;
   lookupPanel(out,type==="cpf"?{cpf:value}:{type,value},true);
 };
 window.addEventListener("workspace-logout",()=>{
-  el("lookupForm").reset();el("lookupOutput").replaceChildren();
+  el("forgetLookup").hidden=true;el("lookupForm").reset();el("lookupOutput").replaceChildren();
 });
 
 window.addEventListener("scroll",()=>document.getElementById("bankHint")?.remove(),true);

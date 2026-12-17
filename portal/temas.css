@@ -134,3 +134,29 @@
 [data-theme=claro] :is(.portal-dialog,.paid-count progress){border-color:var(--line)}
 [data-theme=claro] .paid-count progress::-webkit-progress-bar{background:#dae3ed}
 [data-theme=claro] .paid-count progress::-webkit-progress-value{background:#128363}
+
+/* A borda de foco ocupa o interior de cada segmento. */
+#lookupForm :is(select,input,button){box-sizing:border-box;min-height:40px;height:40px;margin-block:0;line-height:20px;padding-block:0}
+#lookupForm select{text-align:center;text-align-last:center;padding-inline:6px;cursor:pointer}
+#lookupForm :is(select,input,button):focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+#lookupForm input:focus{box-shadow:inset 0 0 0 2px var(--focus);outline:none}
+.client-heading{flex-wrap:wrap}
+#forgetLookup{margin-left:auto;min-height:32px;font-size:12px}
+#lookupOutput .si-margins>div small:first-child{color:white}
+#lookupOutput .si-margins>div{background:#283e54;color:white}
+#lookupOutput .si-margins>div small{color:#f5f9ff}
+#lookupOutput .portability{--port:#bd4500}
+#lookupOutput .port-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--port);padding:10px 14px;border-radius:9px 9px 0 0;color:white}
+#lookupOutput .port-header h3{margin:0 auto 0 0;padding:0;color:white;flex:1 1 230px}
+#lookupOutput .port-header label{flex:0 1 310px;color:white;font-size:12px;gap:3px}
+#lookupOutput .port-header select{background:#fff;color:#202936;border:0;min-height:36px;padding-block:5px}
+#lookupOutput .proposal-action{background:#833000;border-color:#ffffffa8;color:white;align-self:end;min-height:36px}
+#lookupOutput .proposal-action:hover{background:#662500}
+#lookupOutput .proposal-action:disabled{opacity:1;background:#963700;border-style:dashed}
+#lookupOutput .portability>.si-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+#lookupOutput .portability th{background:var(--port);color:white}
+@media(max-width:620px){
+ #lookupOutput .port-header label{flex:1 1 100%}
+ #lookupOutput .proposal-action{width:100%}
+ #lookupForm select{flex-basis:103px}
+}

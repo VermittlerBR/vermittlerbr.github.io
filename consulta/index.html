@@ -17,7 +17,7 @@
       <span class="sep">/</span> Atendimento
     </header>
     <main>
-      <div id="boot" role="status"><img src="/rubi.svg" width="42" height="42" alt="">Abrindo seu painel…<progress aria-label="Carregando"></progress></div>
+      <div id="boot" class="skeleton" role="status"><img src="/rubi.svg" width="42" height="42" alt="">Abrindo seu painel…<progress aria-label="Carregando"></progress></div>
       <section id="entry" hidden class="login-layout">
         <aside class="login-brand">
           <img src="/rubi.svg" alt="" /><span>Vermittler</span>
@@ -127,7 +127,7 @@
             >
               Funcionários
             </button>
-            <button type="button" data-view="profileView">Meu perfil</button>
+            <button type="button" data-view="profileView">Configurações</button>
             <div class="nav-bottom">
               <strong id="accountName"></strong><small id="profile"></small
               ><button hidden id="exit" type="button">Sair da conta</button>
@@ -140,7 +140,6 @@
               <span>Atendimento</span><span aria-hidden="true">/</span
               ><strong id="currentSection">Visão geral</strong>
             </div>
-            <button type="button" class="theme-toggle secondary" data-theme-toggle>Tema claro</button>
             <button id="reload" class="secondary" type="button">
               Atualizar
             </button>
@@ -164,9 +163,8 @@
                 <button type="submit" aria-label="Pesquisar cliente"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Consultar</button>
                 <button type="reset" class="secondary">Limpar</button>
               </form>
-              <button type="button" class="theme-toggle secondary" data-theme-toggle>Tema claro</button>
             </div>
-            <div class="client-heading"><h1>Consulta de clientes</h1><span>SIAPE</span></div>
+            <div class="client-heading"><h1>Consulta de clientes</h1><span>SIAPE</span><button type="button" id="forgetLookup" class="secondary" hidden>Esquecer última consulta</button></div>
             <div id="lookupOutput" aria-live="polite"></div>
           </section>
           <section id="clientsView" hidden><div class="title"><h1>Carteira de clientes</h1></div>
@@ -243,7 +241,7 @@
             </div>
           </section>
           <section id="profileView" hidden>
-            <div class="title"><h1>Meu perfil</h1></div>
+            <div class="title"><h1>Configurações</h1></div>
             <section class="panel appearance" aria-labelledby="appearanceTitle">
               <div><h2 id="appearanceTitle">Aparência</h2><p>Salva neste navegador e aplicada às abas abertas.</p></div>
               <label>Tema do site<select id="siteTheme"><option value="escuro">Rubi escuro</option><option value="claro">Rubi claro</option><option value="azul">Azul oceano</option></select></label>

@@ -28,7 +28,7 @@ function showWorkspace(view) {
       configureSearch();
       el("lookupCpf").value = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
       lookupPanel(el("lookupOutput"), {cpf});
-    }
+    } else if (!el("lookupOutput").childElementCount) restoreLastLookup();
   }
   ++viewRequest;
   for (const button of navButtons) {
@@ -304,7 +304,7 @@ el("staffQuery").oninput = el("staffRole").onchange = drawStaff;
 async function loadView() {
   const request = ++viewRequest;
   if (activeView === "employeesView") {
-    const result = await api("employees");
+    const result = await withSkeleton(el("employees"),api("employees"));
     if(request === viewRequest) {staff=result;drawStaff();}
     return;
   }
@@ -321,7 +321,10 @@ async function loadView() {
     loading.querySelector(".activity-placeholder").hidden = reuse;
   }
   let flow;
-  try { flow = await api("workflow?category="+encodeURIComponent(category)); }
+  try {
+    const requestFlow = api("workflow?category="+encodeURIComponent(category));
+    flow = await (section === "wikiView" ? withSkeleton(el("docs"),requestFlow) : requestFlow);
+  }
   catch(error) {
     if(request !== viewRequest) return;
     workflowData=null;flowClients.clear();

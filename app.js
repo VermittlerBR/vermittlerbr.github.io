@@ -205,6 +205,7 @@ function resetCard() {
   selectedDocument = null;
   el("card").replaceChildren();
   el("card").hidden = true;
+  el("wikiEmpty").classList.remove("skeleton");
   el("wikiEmpty").hidden = false;
   el("wikiEmpty").querySelector("h2").textContent = "Selecione um cliente";
   el("wikiEmpty").querySelector("p").textContent =
@@ -387,6 +388,7 @@ function fields(parent, title, values, currency = false) {
 async function openCard(d) {
   const path = "docs/" + d.id + "/";
   resetCard();
+  el("wikiEmpty").classList.add("skeleton");
   const request = cardRequest;
   selectedDocument = d.id;
   for (const item of el("docs").querySelectorAll("[data-doc]")) {
@@ -748,7 +750,7 @@ async function showPending(count) {
   if(profile?.storage) {profile.storage.pending=count;profile.storage.nextDue=null;drawDates();}
   area.replaceChildren();
   if(!count) return;
-  const rows=await api("retention");
+  const rows=await withSkeleton(area,api("retention"));
   if(rev!==queueRevision) return;
   profile.storage.nextDue=rows[0]?.due;
   drawDates();

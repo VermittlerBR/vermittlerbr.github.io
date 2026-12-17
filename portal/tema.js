@@ -30,13 +30,7 @@
       select.value = key === site ? global : prefs[key] || "";
       select.onchange = () => save(key, select.value);
     }
-    for (const el of document.querySelectorAll("[data-theme-toggle]")) {
-      const local = !!el.closest("#lookupView");
-      const next = mode === "claro" ? "escuro" : "claro";
-      el.textContent = next === "claro" ? "☀  Tema claro" : "☾  Tema escuro";
-      el.title = local ? "Alterar apenas a consulta" : "Alterar tema do site";
-      el.onclick = () => save(local ? lookup : site, local && next === global ? "" : next);
-    }
+
   }
   window.applyAppearance = active => { inLookup = active; apply(); };
   window.addEventListener("storage", e => {
