@@ -1,17 +1,76 @@
-// O mesmo painel serve formulários existentes e consultas criadas ao abrir uma ficha.
-// Preserve os dados anteriores durante atualizações e descarte apenas o indicador desta chamada.
-async function withSkeleton(area, request) {
-  if (area.childElementCount) return request;
-  const id = Symbol();
-  area.loadingId = id;
-  area.classList.add("skeleton");
+const loadingColumns = {
+  employees:["Funcionário","Perfil","Permissões","Gerenciar"],
+  clientDirectory:["Cliente","Documentos","Atendente","Operacional"],
+  accounts:["Usuário / empresa","Acesso","PDFs enviados","Uso em 30 dias","Gerenciar"],
+  history:["Data","Movimentação","Responsável"]
+};
+function pendingLayout(kind) {
+  const make=(tag,cls,...children)=>{
+    const item=document.createElement(tag);
+    item.className=cls;
+    item.append(...children);
+    return item;
+  };
+  const root=make(kind==="docs"?"li":"div","pending-layout");
+  root.setAttribute("aria-hidden","true");
+  const bar=(width,cls="")=>{
+    const shape=make("span","ghost "+cls);
+    shape.style.width=width;
+    return shape;
+  };
+  const pair=(i=0)=>make("div","ghost-pair",bar(["76%","58%","85%"][i%3]),bar("49%"));
+  const row=(...parts)=>make("div","ghost-row",...parts);
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+  const columns=loadingColumns[kind];
+  if(columns){
+    const table=document.createElement("table"),head=table.createTHead().insertRow();
+    for(const title of columns)head.append(make("th","",title));
+    const body=table.createTBody();
+    for(let i=0;i<4;i++){
+      const tr=body.insertRow();
+      for(const title of columns){
+        const cell=tr.insertCell();
+        if(title==="Permissões"){
+          cell.append(bar("52px","tag-shape"));
+          if(i%2===0)cell.append(bar("90px","tag-shape"));
+        }else if(title==="Gerenciar")cell.append(bar("67px","action-shape"));
+        else if(title==="Documentos")cell.append(bar("16px"));
+        else if(["Cliente","Funcionário","Usuário / empresa"].includes(title))cell.append(pair(i));
+        else cell.append(bar(["74%","58%","84%"][i%3]));
+      }
+    }
+    root.append(table);
+    return root;
+  }
+  const fields=()=>make("div","ghost-fields",...repeat(8,i=>row(bar("22%"),bar(i%2?"48%":"64%"))));
+  const card=i=>make("div","ghost-card",pair(i),row(bar("32%"),bar("48%")),row(bar("45%"),bar("30%","action-shape")));
+  const cards=(...items)=>make("div","ghost-cards",...items);
+  switch(kind){
+    case "lookup":
+      root.append(fields(),cards(make("div","ghost-card",...repeat(2,i=>row(pair(i),pair(i+1)))),make("div","ghost-card",bar("32%"),...repeat(2,i=>row(bar("48%"),bar("60px","action-shape"))))));
+      break;
+    case "card":root.append(pair(),row(...repeat(3,()=>bar("26%","action-shape"))),fields());break;
+    case "docs":root.append(...repeat(3,i=>row(pair(i),bar("30%","action-shape"))));break;
+    case "pdf":root.append(make("div","ghost-sheet",pair(),...repeat(4,()=>row(bar("93%")))));break;
+    case "adminCharts":root.append(cards(...repeat(2,i=>make("div","ghost-card",bar("48%"),row(make("div","ghost-ring"),pair(i))))));break;
+    case "pendingDocs":root.append(row(pair(),bar("25%","action-shape"),bar("25%","action-shape")));break;
+    case "companies":case "limits":case "subscriptions":case "agentList":root.append(cards(...repeat(3,card)));break;
+    default:throw Error("Área de carregamento desconhecida");
+  }
+  return root;
+}
+async function withSkeleton(area, request, kind=area.id) {
+  if(area.children.length && !area.firstElementChild.classList.contains("pending-layout"))return request;
+  const placeholder=pendingLayout(kind);
+  area.replaceChildren(placeholder);
   area.setAttribute("aria-busy","true");
-  try { return await request; }
-  finally {
-    if (area.loadingId === id) {
-      area.classList.remove("skeleton");
+  area.pendingLayout=placeholder;
+  try{return await request;}
+  finally{
+    placeholder.remove();
+    if(area.pendingLayout===placeholder){
       area.removeAttribute("aria-busy");
-      delete area.loadingId;
+      delete area.pendingLayout;
     }
   }
 }

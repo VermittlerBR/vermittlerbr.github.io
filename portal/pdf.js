@@ -26,7 +26,8 @@ function pdfActions(doc, path, comparison) {
     const root = node("div", "", "reader");
     const message = node("p", "Buscando original…");
     message.setAttribute("role", "status");
-    root.append(message);
+    const paper=pendingLayout("pdf");
+    root.append(message,paper);
     const dialog = comparison?.dialog || openPanel(name, root, read);
     if (comparison) comparison.panel.append(root);
     dialog.classList.add("pdf-reader");
@@ -37,7 +38,7 @@ function pdfActions(doc, path, comparison) {
       task?.destroy();
     });
     try {
-      const blob = await withSkeleton(message,original());
+      const blob = await original();
       if (!dialog.open) return;
       const tools = node("div", "", "doc-actions");
       tools.append(button("Baixar PDF", () => save(blob)));
@@ -54,8 +55,9 @@ function pdfActions(doc, path, comparison) {
         cMapUrl: "/portal/pdfjs/cmaps/",
         cMapPacked: true,
       });
-      const pdf = await withSkeleton(message,task.promise);
+      const pdf = await task.promise;
       if (!dialog.open) return;
+      paper.remove();
       const viewport = node("div", "", "page-scroll"),
         canvas = node("canvas");
       viewport.append(canvas);
@@ -128,6 +130,7 @@ function pdfActions(doc, path, comparison) {
       observer = new ResizeObserver(draw);
       observer.observe(viewport);
     } catch (error) {
+      paper.remove();
       if (dialog.open)
         message.textContent = root.querySelector("button")
           ? "Leitura indisponível. Baixe o original."

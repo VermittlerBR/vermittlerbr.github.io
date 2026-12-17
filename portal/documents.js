@@ -315,7 +315,7 @@ function historyButton(path) {
     const content = node("div", "Carregando histórico…");
     const dialog = openPanel(b.title, content, b);
     try {
-      const rows = await withSkeleton(content,api(path + "history"));
+      const rows = await withSkeleton(content,api(path + "history"),"history");
       if (!dialog.open) return;
       const table = dataTable(["Data", "Movimentação", "Responsável"], b.title);
       for (const h of rows) {

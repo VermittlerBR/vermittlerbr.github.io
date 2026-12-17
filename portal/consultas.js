@@ -6,7 +6,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
   const retry=button("Consultar novamente",()=>load(true));
   retry.className="secondary";retry.hidden=true;
   box.append(title,content,retry);
-  content.classList.add("skeleton");
+  if(!identity.doc)content.append(pendingLayout("lookup"));
   let loading=false,startedAt=Date.now();
   async function load(start){
     if(loading || !box.isConnected)return;
@@ -22,8 +22,8 @@ function lookupPanel(container,identity,request=false,onResult=null){
       if(r.state==="waiting"&&!r.error && r.availability!=="ready")
         state.textContent+=r.availability==="login"?" · Aguardando login na Eli":" · Servidor offline";
       const waiting=["waiting","running"].includes(r.state);
-      content.classList.toggle("skeleton",waiting&&!r.result);
-      content.replaceChildren();
+      if(!waiting||r.result)content.replaceChildren();
+      else if(!identity.doc&&!content.childElementCount)content.append(pendingLayout("lookup"));
       onResult?.(r.result?.scheme==="SIAPE" ? r.result : null);
       if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc);
       if(r.expiresAt)state.textContent+=" · Válida até "+new Date(r.expiresAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
@@ -34,7 +34,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
         const delay=active&&Date.now()-startedAt<20000?(r.state==="running"?2000:3000):5000;
         setTimeout(()=>load(false),document.hidden?30000:delay);
       }
-    }catch(e){content.classList.remove("skeleton");state.textContent=e.message;retry.hidden=false;}
+    }catch(e){content.querySelector(".pending-layout")?.remove();state.textContent=e.message;retry.hidden=false;}
     finally{loading=false;}
   }
   load(request);
@@ -498,7 +498,7 @@ async function restoreLastLookup(){
   const revision=++lookupRevision, out=el("lookupOutput");
   out.textContent="Recuperando última consulta…";
   try {
-    const {identifier}=await withSkeleton(out,api("lookups/last"));
+    const {identifier}=await api("lookups/last");
     if(revision!==lookupRevision || activeView!=="lookupView")return;
     if(!identifier){out.textContent="Pesquise por CPF, telefone ou matrícula para abrir a ficha.";return;}
     const [type,value]=identifier.includes(":")?identifier.split(":"):["cpf",identifier];

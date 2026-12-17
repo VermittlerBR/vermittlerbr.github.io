@@ -467,27 +467,26 @@ button.reveal-release:hover {background:var(--tint);color:var(--accent)}
 #lookupOutput .reveal-release.loss {color:var(--negative)}
 #lookupOutput .si-margins .reveal-release {color:inherit}
 
-/* Reservar espaço antes da primeira resposta, inclusive em conexões lentas. */
-.skeleton::after {
-  content:"";display:block;pointer-events:none;grid-column:1/-1;flex:1 0 100%;
-  width:100%;height:118px;margin:14px 0;border-radius:9px;
-  --bar:color-mix(in srgb,var(--muted) 19%,var(--paper));
-  background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--ink) 10%,transparent),transparent 65%) 150% 0/240% 100% no-repeat,var(--bar);
-  mask:linear-gradient(#000 0 0) left top/36% 15px no-repeat,
-       linear-gradient(#000 0 0) left 32px/100% 21px no-repeat,
-       linear-gradient(#000 0 0) left 64px/92% 21px no-repeat,
-       linear-gradient(#000 0 0) left 96px/75% 21px no-repeat;
-}
-#boot.skeleton::after {width:min(420px,80vw)}
-#wikiEmpty.skeleton {width:100%}
-#adminCharts.skeleton::after,#lookupOutput .skeleton::after,.reader .skeleton::after {
-  height:190px;
-  mask:linear-gradient(#000 0 0) left top/52% 18px no-repeat,
-       linear-gradient(#000 0 0) left 35px/100% 36px no-repeat,
-       linear-gradient(#000 0 0) left bottom/49% 102px no-repeat,
-       linear-gradient(#000 0 0) right bottom/49% 102px no-repeat;
-}
+/* As tabelas provisórias usam o mesmo cabeçalho, espaçamento e rolagem das tabelas reais. */
+.pending-layout {pointer-events:none;min-width:0;grid-column:1/-1}
+.pending-layout .ghost {display:block;max-width:100%;height:11px;border-radius:4px;background:color-mix(in srgb,var(--muted) 19%,var(--paper))}
+.pending-layout .ghost-pair .ghost+.ghost {margin-top:8px;height:9px;opacity:.72}
+.pending-layout .tag-shape {display:inline-block;vertical-align:middle;border-radius:18px;height:22px;margin-right:5px}
+.pending-layout .action-shape {height:33px;border-radius:8px}
+.pending-layout .ghost-row {display:flex;gap:12px;align-items:center;min-width:0;padding:14px 0;border-bottom:1px solid var(--line)}
+.pending-layout .ghost-pair {flex:1;min-width:0}
+.pending-layout .ghost-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin-bottom:16px}
+.pending-layout .ghost-fields>div:nth-child(4n+1),.pending-layout .ghost-fields>div:nth-child(4n+2){background:var(--raised)}
+.pending-layout .ghost-fields .ghost-row {padding:13px 10px;border:0}
+.pending-layout .ghost-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px}
+.pending-layout .ghost-card {background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.pending-layout .ghost-card .ghost-row:last-child {border:0}
+.pending-layout .ghost-ring {width:86px;height:86px;border:13px solid var(--raised);border-radius:50%;flex:none}
+.pending-layout .ghost-sheet {height:clamp(220px,48vh,620px);max-width:420px;margin:15px auto;background:var(--input);border:1px solid var(--line);padding:10%}
+#card>.pending-layout {padding:16px}
+#docs>.pending-layout {list-style:none}
+@media(max-width:640px){.pending-layout .ghost-fields{grid-template-columns:1fr}.pending-layout .ghost-fields>div:nth-child(n){background:transparent}.pending-layout .ghost-fields>div:nth-child(odd){background:var(--raised)}}
 @media(prefers-reduced-motion:no-preference){
- .skeleton::after {animation:portal-shimmer 1.6s linear infinite}
- @keyframes portal-shimmer {to{background-position:-60% 0}}
+ .pending-layout .ghost {animation:pending-pulse 1.35s ease-in-out infinite alternate}
+ @keyframes pending-pulse {from{opacity:.48}to{opacity:1}}
 }

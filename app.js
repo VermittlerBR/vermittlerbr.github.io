@@ -205,7 +205,6 @@ function resetCard() {
   selectedDocument = null;
   el("card").replaceChildren();
   el("card").hidden = true;
-  el("wikiEmpty").classList.remove("skeleton");
   el("wikiEmpty").hidden = false;
   el("wikiEmpty").querySelector("h2").textContent = "Selecione um cliente";
   el("wikiEmpty").querySelector("p").textContent =
@@ -388,7 +387,8 @@ function fields(parent, title, values, currency = false) {
 async function openCard(d) {
   const path = "docs/" + d.id + "/";
   resetCard();
-  el("wikiEmpty").classList.add("skeleton");
+  el("wikiEmpty").hidden=true;
+  el("card").hidden=false;
   const request = cardRequest;
   selectedDocument = d.id;
   for (const item of el("docs").querySelectorAll("[data-doc]")) {
@@ -397,7 +397,7 @@ async function openCard(d) {
   el("wikiEmpty").querySelector("h2").textContent = "Carregando ficha…";
   el("wikiEmpty").querySelector("p").textContent = "";
   try {
-    await api(path + "open", {});
+    await withSkeleton(el("card"),api(path + "open", {}));
   } catch (error) {
     if (request !== cardRequest) return;
     resetCard();
@@ -522,13 +522,41 @@ async function openCard(d) {
 }
 async function refresh() {
   const request = ++refreshRequest;
-  const [records, assigned, me, ping] = await Promise.all([
+  const wallet = !profile && location.hash === "#carteira";
+  let preview=false;
+  const pending=Promise.all([
     api("docs"),
     api("marks"),
-    api("me"),
+    api("me").then(me=>{
+      if(wallet && request===refreshRequest && location.hash==="#carteira" && !settled){
+        preview=true;
+        el("accountName").textContent=me.name;
+        el("profile").textContent=roleName[me.role]||me.role;
+        el("tenantName").textContent=me.company?.name||me.name;
+        el("employeeTab").hidden=me.role!=="dono";
+        el("clientCount").textContent="";
+        showWorkspace("clientsView");
+        el("desk").inert=true;
+        el("boot").hidden=el("entry").hidden=true;
+        el("desk").hidden=false;
+      }
+      return me;
+    }),
     api("site/ping"),
   ]);
+  let settled=false;
+  let result;
+  try {
+    result=await (wallet?withSkeleton(el("clientDirectory"),pending):pending);
+  } catch(error) {
+    if(preview && request===refreshRequest){el("desk").hidden=true;el("entry").hidden=false;}
+    throw error;
+  } finally {
+    settled=true;
+    if(preview)el("desk").inert=false;
+  }
   if (request !== refreshRequest) return;
+  const [records,assigned,me,ping]=result;
   profile = me;
   session.role = me.role;
   docs = records.map(({ sheet, ...record }) => {
