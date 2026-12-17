@@ -1,3 +1,22 @@
+let copyTimer;
+function copyNotice(text){
+  const notice=el("copyNotice");
+  clearTimeout(copyTimer);
+  notice.textContent=text;
+  notice.hidden=false;
+  copyTimer=setTimeout(()=>{notice.hidden=true;notice.textContent="";},2600);
+}
+async function copyLookup(value){
+  try{
+    await navigator.clipboard.writeText(String(value));
+    copyNotice("Copiado com sucesso!");
+    return true;
+  }catch{
+    copyNotice("Não foi possível copiar. Selecione o texto e copie manualmente.");
+    return false;
+  }
+}
+
 function lookupPanel(container,identity,request=false,onResult=null){
   const box=node("section",null,"lookup-result");
   container.replaceChildren(box);
@@ -78,8 +97,7 @@ function renderLookup(root,d,at,previous,compact=false){
       if(/-\s*(R\$\s*)?\d/.test(String(value))&&String(value).includes("R$"))dd.classList.add("loss");
       if(copy){
         const action=button("",async()=>{
-          try{await navigator.clipboard.writeText(String(value));panelNotice(label+" copiado.");}
-          catch{panelNotice("Selecione o texto para copiar.");}
+          await copyLookup(value);
         });
         action.className="si-copy";
         action.title="Copiar "+label.toLowerCase();
@@ -130,7 +148,7 @@ function renderLookup(root,d,at,previous,compact=false){
   const phones=group("Telefones");
   for(const tel of d.phones||[]){
     const line=node("div",null,"si-phone");
-    line.append(node("strong",tel.number),node("small",[tel.source,tel.quality].filter(Boolean).join(" · ")),button("Copiar",async()=>{await navigator.clipboard.writeText(tel.number);panelNotice("Telefone copiado.");}));
+    line.append(node("strong",tel.number),node("small",[tel.source,tel.quality].filter(Boolean).join(" · ")),button("Copiar",()=>copyLookup(tel.number)));
     phones.append(line);
   }
   if(!d.phones?.length)phones.append(node("p","Sem telefones informados."));
@@ -197,7 +215,7 @@ function renderLookup(root,d,at,previous,compact=false){
     bankCell(td,c.bankName||c.bank||"Banco não identificado");
     td.append(node("span",show(c.number)));
     if(c.number){
-      const copy=button("",async()=>{try{await navigator.clipboard.writeText(String(c.number));panelNotice("Contrato copiado.");}catch{panelNotice("Selecione o número para copiar.");}});
+      const copy=button("",()=>copyLookup(c.number));
       copy.className="si-copy";copy.setAttribute("aria-label","Copiar contrato "+c.number);td.append(copy);
     }
   }
@@ -207,9 +225,31 @@ function renderLookup(root,d,at,previous,compact=false){
   const restore=button("Restaurar",()=>renderLookup(root,d,at,previous));
   restore.className="secondary";
   bar.append(restore);
-  function parameter(label,value){
-    const wrap=node("label",label),input=node("input");
-    input.inputMode="decimal";input.value=value;wrap.append(input);bar.append(wrap);
+  function parameter(label,value,parent=bar){
+    const currency=label==="Margem do Refin";
+    const wrap=node("label",null,"refin-field"),input=node("input");
+    input.inputMode="decimal";
+    input.placeholder=" ";
+    input.autocomplete="off";
+    input.value=value;
+    wrap.append(input,node("span",label,"refin-caption"));
+    if(currency){
+      const suffix=node("span","$","refin-unit");
+      suffix.setAttribute("aria-hidden","true");
+      wrap.append(suffix);
+      const format=()=>{
+        const amount=number(input.value);
+        if(Number.isFinite(amount))input.value=money(amount).replace(/\s/g," ");
+      };
+      format();
+      input.addEventListener("blur",()=>{
+        const before=number(input.value);
+        format();
+        if(Number.isFinite(before)&&number(input.value)!==before)input.dispatchEvent(new Event("input"));
+      });
+      input.addEventListener("focus",()=>input.select());
+    }
+    parent.append(wrap);
     return input;
   }
   const added=parameter("Margem do Refin",(d.refinMargin||"0,00").replace(/R\$\s*/,""));
@@ -326,10 +366,6 @@ function renderLookup(root,d,at,previous,compact=false){
     const wrap=node("label",label);
     wrap.append(input);controls.append(wrap);return input;
   }
-  function decimal(label,value){
-    const input=field(label,node("input"));
-    input.inputMode="decimal";input.value=value;return input;
-  }
   function number(v){
     if(typeof v==="number")return v;
     let s=String(v??"").replace(/R\$|\s|%/g,"");
@@ -339,8 +375,8 @@ function renderLookup(root,d,at,previous,compact=false){
   const select=field("Tabela de Portabilidade",node("select"));
   select.append(new Option("Simulação manual · Refinanciamento",""),new Option("Simulação manual · Redução","reduce"));
   offers.forEach((o,i)=>select.append(new Option(o.label,String(i))));
-  const margin=decimal("Margem do Refin (R$)",(d.refinMargin||"0,00").replace(/R\$\s*/,""));
-  const coef=decimal("Coeficiente do Refin",d.refinCoefficient||"");
+  const margin=parameter("Margem do Refin",d.refinMargin||"0,00",controls);
+  const coef=parameter("Coeficiente do Refin",d.refinCoefficient||"",controls);
   const summary=node("tfoot",null,"si-summary"),output=node("div");
   summary.setAttribute("aria-live","polite");
   sim.append(output,controls);
@@ -368,8 +404,8 @@ function renderLookup(root,d,at,previous,compact=false){
     status.setAttribute("role","status");
     const copy=button("Copiar mensagem",async()=>{
       if(!preview.value)return;
-      try{await navigator.clipboard.writeText(preview.value);status.textContent="Mensagem copiada.";}
-      catch{preview.focus();preview.select();status.textContent="Texto selecionado. Use Ctrl+C ou Copiar.";}
+      if(await copyLookup(preview.value))status.textContent="";
+      else{preview.focus();preview.select();status.textContent="Texto selecionado. Use Ctrl+C ou Copiar.";}
     });
     const amount=money(total).replace(/\s/g," ");
     const list=chosen.map(r=>"Banco portado: "+describeBank(r.bank,r.contract.sourceBank||r.contract.bank)+"\nParcela: "+r.amount.replace(/\s/g," ")).join("\n\n");
@@ -415,7 +451,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
     generate.onclick=null;
     margin.disabled=reduce;
-    coef.parentNode.firstChild.textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
+    coef.parentNode.querySelector(".refin-caption").textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
     const k=number(coef.value),extra=reduce?0:number(margin.value);
     summary.replaceChildren();output.replaceChildren();
     if(!(k>0&&k<=1)||!Number.isFinite(extra)||extra<0){
@@ -537,7 +573,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
 function configureSearch(){
   const input=el("lookupCpf"),type=el("lookupType");
   input.setAttribute("aria-label",type.selectedOptions[0].text);
-  input.placeholder={cpf:"000.000.000-00",telefone:"(11) 99999-9999",matricula:"116.017-3"}[type.value];
+  input.placeholder="Buscar Cliente";
   input.value="";
   ++lookupRevision;
 }

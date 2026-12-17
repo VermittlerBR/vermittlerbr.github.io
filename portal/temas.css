@@ -25,13 +25,12 @@
 #backDesk{display:flex;align-items:center;gap:10px;background:none;color:var(--ink);padding:0}
 #backDesk img{width:38px;height:38px}
 .client-bar .theme-toggle{margin-left:auto}
-#lookupView #lookupForm{display:flex;flex-wrap:nowrap;gap:0;flex:1;min-width:0;max-width:720px;padding:0}
+#lookupView #lookupForm{display:flex;flex-wrap:nowrap;gap:0;flex:1;min-width:0;max-width:400px;padding:0}
 #lookupForm :is(input,select,button){height:39px}
 #lookupForm select{flex:0 0 128px;background:var(--raised);border-radius:7px 0 0 7px;font-weight:600}
 #lookupForm input{flex:1;border-radius:0;border-inline:0;font-variant-numeric:tabular-nums}
 #lookupForm button[type=submit]{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:0 7px 7px 0;padding-inline:16px}
 #lookupForm svg{width:17px;fill:none;stroke:currentColor;stroke-width:2}
-#lookupForm button[type=reset]{margin-left:8px}
 .client-heading{display:flex;gap:12px;align-items:center;padding-top:20px}
 .client-heading span{font-size:11px;letter-spacing:.08em;color:var(--accent);background:var(--tint);padding:4px 9px;border-radius:5px;font-weight:750}
 #lookupOutput:empty::after{content:"Escolha CPF, telefone ou matrícula para consultar a ficha do cliente.";display:block;color:var(--muted);margin-top:12px}
@@ -75,7 +74,6 @@
  #lookupView #lookupForm{order:3;flex-basis:100%;max-width:none}
  #lookupForm select{flex-basis:99px;font-size:13px}
  #lookupForm button[type=submit]{font-size:0;gap:0;flex:0 0 40px;padding:0}
- #lookupForm button[type=reset]{font-size:12px;flex:0 0 auto;margin-left:4px;padding:5px}
  #lookupForm input{font-size:13px;padding-inline:5px}
  .refin-bar label{flex:1 1 120px}
  #lookupOutput .refin-bar h3{flex-basis:55%}
@@ -88,7 +86,6 @@
 #lookupOutput .si-summary strong.gain{color:var(--positive)}
 #lookupOutput .si-summary strong.loss{color:var(--negative)}
 #lookupOutput .si-summary strong{font-variant-numeric:tabular-nums}
-@media(max-width:420px){#lookupForm select{flex-basis:88px;padding-inline:4px}#lookupForm button[type=reset]{padding-inline:3px;margin-left:2px}}
 [data-theme=claro] .contract-bank.on-dark,#lookupOutput .bank-trigger.on-dark{background:#222837;border-color:#222837}
 #lookupOutput .bank-trigger:not(.on-dark){background:white}
 [data-theme=claro] .wiki-margin{background:var(--tint);border-color:#f2c7d4}
@@ -164,9 +161,6 @@
 #lookupOutput .portability .si-summary strong.loss{color:var(--negative)}
 #lookupOutput .portability .no-offer{text-align:center;color:var(--muted);padding:20px}
 #lookupOutput .portability>.si-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--input);padding:10px 16px;border-top:1px solid var(--line)}
-#lookupOutput .portability>.si-controls label{display:flex;flex-direction:column;gap:0;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:var(--paper);padding:2px 10px;width:175px}
-#lookupOutput .portability>.si-controls input{background:transparent;padding:0;min-height:19px;border:none;font-size:14px}
-#lookupOutput .portability>.si-controls label:focus-within{border-color:var(--accent)}
 @media(max-width:760px){
  #lookupOutput .port-header h3{flex-basis:100%}
  #lookupOutput .port-header label{flex:1 1 170px}
@@ -181,4 +175,35 @@
 @media(max-width:460px){
  #lookupOutput .si-margins{grid-template-columns:1fr}
  #lookupOutput .port-header label{flex-basis:100%}
+}
+
+/* Busca compacta e campos monetários agrupados */
+#lookupView #lookupForm{align-items:center;max-width:400px}
+#lookupForm #lookupType{flex:0 0 129px;text-align:left;text-align-last:left;padding-inline:9px;font-weight:400;font-size:14px;border-radius:6px 0 0 6px}
+#lookupForm #lookupCpf{min-width:0;width:0;padding-inline:10px;font-size:16px}
+#lookupForm button[type=submit]{flex:0 0 48px;padding:0;border-radius:7px;background:#40627f;color:white}
+#lookupForm button[type=submit]:hover{background:#304e68}
+[data-theme=claro] #lookupType{background:#dae0e9;border-color:#c9d4eb}
+[data-theme=claro] #lookupCpf{background:#ebeef4;border-color:transparent}
+#lookupOutput :is(.contract-editor .refin-bar,.portability>.si-controls) .refin-field{
+ position:relative;display:flex;align-items:stretch;flex-direction:row;gap:0;flex:0 1 182px;width:auto;min-width:0;
+ height:42px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--muted);overflow:hidden
+}
+@media(min-width:781px){#lookupOutput :is(.contract-editor .refin-bar,.portability>.si-controls) .refin-field:has(.refin-unit){flex-basis:241px}}
+#lookupOutput .refin-field input{width:0;min-width:0;flex:1;height:100%;min-height:0;border:0;padding:14px 12px 0;background:transparent;color:var(--ink);font:inherit;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}
+#lookupOutput .refin-field input:focus{outline:0;box-shadow:none}
+#lookupOutput .refin-field:focus-within{border-color:var(--focus)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 16%,transparent)}
+.refin-caption{position:absolute;left:12px;top:2px;line-height:14px;font-size:11px;pointer-events:none}
+.refin-unit{display:grid;place-items:center;flex:0 0 42px;font-size:16px;border-left:1px solid var(--line);background:var(--raised);color:var(--ink)}
+[data-theme=claro] #lookupOutput .refin-field{border-color:#c9d4eb;background:#fff}
+[data-theme=claro] .refin-unit{background:#dae0ec;color:#3c4e71}
+#lookupOutput .pencil input:focus-visible{outline:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--focus) 18%,transparent)}
+#copyNotice{position:fixed;z-index:100;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:9px;box-shadow:0 5px 24px #0003;font-weight:600;pointer-events:none}
+@media(max-width:780px){
+ #lookupView .client-bar{gap:10px;padding-block:7px}
+ #lookupView #lookupForm{flex:1 1 240px}
+ #lookupForm #lookupType{flex-basis:104px}
+ #lookupForm #lookupCpf{font-size:14px;padding-inline:6px}
+ #lookupForm button[type=submit]{flex-basis:40px}
+ #lookupOutput :is(.contract-editor .refin-bar,.portability>.si-controls) .refin-field{flex:1 1 165px}
 }
