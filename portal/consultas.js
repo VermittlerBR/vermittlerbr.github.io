@@ -329,7 +329,7 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
     amountCell.className="reveal-release";
     amountCell.setAttribute("aria-label","Alternar valor liberado do contrato "+(c.number||tr.rowIndex));
     tr.insertCell().append(amountCell);
-    check.type="checkbox";check.checked=false;check.setAttribute("aria-label","Refinanciar contrato "+(c.number||tr.rowIndex));
+    check.type="checkbox";check.checked=true;check.setAttribute("aria-label","Refinanciar contrato "+(c.number||tr.rowIndex));
     check.onchange=refresh;tr.insertCell().append(check);
     entries.push({c,tr,inputs,amountCell,check});
   }
@@ -362,25 +362,107 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
   const sim=group("Simulador de portabilidade"),controls=node("div",null,"si-controls");
   sim.classList.add("portability");
   const offers=d.offers||[];
-  function field(label,input){
-    const wrap=node("label",label);
-    wrap.append(input);controls.append(wrap);return input;
-  }
   function number(v){
     if(typeof v==="number")return v;
     let s=String(v??"").replace(/R\$|\s|%/g,"");
     if(s.includes(","))s=s.replaceAll(".","").replace(",",".");
     return /^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN;
   }
-  const select=field("Tabela de Portabilidade",node("select"));
-  if(CSS.supports("appearance","base-select")){
-    const face=node("button");
-    face.type="button";
-    face.append(node("selectedcontent"));
-    select.append(face);
+  const tables=[
+    {label:"Simulação manual · Refinanciamento",value:""},
+    {label:"Simulação manual · Redução",value:"reduce"},
+    ...offers.map((offer,i)=>({label:offer.label,value:String(i),offer}))
+  ];
+  let current;
+  const trigger=node("button",null,"bank-select"),caption=node("span");
+  trigger.type="button";
+  trigger.append(node("small","Tabela de Portabilidade"),caption);
+  trigger.setAttribute("aria-haspopup","listbox");
+  trigger.setAttribute("aria-expanded","false");
+  const menu=node("div",null,"bank-menu"),search=node("input"),list=node("div",null,"bank-options");
+  menu.popover="auto";
+  trigger.popoverTargetElement=menu;
+  search.autocomplete="off";
+  search.setAttribute("aria-label","Pesquisar banco ou tabela");
+  search.setAttribute("role","combobox");
+  search.setAttribute("aria-autocomplete","list");
+  search.setAttribute("aria-expanded","true");
+  list.id="port-bank-options";
+  list.setAttribute("role","listbox");
+  list.setAttribute("aria-label","Tabela de Portabilidade");
+  search.setAttribute("aria-controls",list.id);
+  trigger.setAttribute("aria-controls",list.id);
+  menu.append(search,list);
+  const options=tables.map((table,index)=>{
+    const option=node("div",table.label,"bank-option");
+    option.id=list.id+"-"+index;
+    option.setAttribute("role","option");
+    option.onmousedown=e=>e.preventDefault();
+    option.onclick=()=>{
+      menu.hidePopover();
+      trigger.focus({preventScroll:true});
+      if(current!==table)choose(table);
+    };
+    list.append(option);
+    return option;
+  });
+  let visible=[],active=-1;
+  function highlight(index){
+    visible[active]?.classList.remove("active");
+    active=index;
+    const item=visible[index];
+    if(!item){search.removeAttribute("aria-activedescendant");return;}
+    item.classList.add("active");
+    search.setAttribute("aria-activedescendant",item.id);
+    item.scrollIntoView({block:"nearest"});
   }
-  select.append(new Option("Simulação manual · Refinanciamento",""),new Option("Simulação manual · Redução","reduce"));
-  offers.forEach((o,i)=>select.append(new Option(o.label,String(i))));
+  function filter(){
+    const term=norm(search.value.trim());
+    highlight(-1);
+    visible=options.filter((option,i)=>{
+      option.hidden=!norm(tables[i].label).includes(term);
+      return !option.hidden;
+    });
+    list.scrollTop=0;
+    if(term&&visible.length)highlight(0);
+  }
+  search.oninput=filter;
+  search.onkeydown=e=>{
+    if(e.isComposing)return;
+    if(e.key==="Enter"){e.preventDefault();visible[active]?.click();}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+      e.preventDefault();
+      if(visible.length)highlight(e.key==="ArrowDown"?(active+1)%visible.length:
+        (active<=0?visible.length:active)-1);
+    }
+    if(e.key==="Tab")menu.hidePopover();
+  };
+  function positionMenu(){
+    const r=trigger.getBoundingClientRect(),viewport=window.visualViewport;
+    const top=viewport?.offsetTop||0,bottom=top+(viewport?.height||innerHeight);
+    const below=bottom-r.bottom-10,above=r.top-top-10,up=below<410&&above>below;
+    const width=Math.min(innerWidth-16,Math.max(296,r.width));
+    Object.assign(menu.style,{width:width+"px",left:Math.max(8,Math.min(r.left,innerWidth-width-8))+"px",
+      maxHeight:Math.min(410,Math.max(80,up?above:below))+"px",
+      top:up?"auto":r.bottom+4+"px",bottom:up?innerHeight-r.top+4+"px":"auto"});
+  }
+  menu.ontoggle=()=>{
+    const open=menu.matches(":popover-open");
+    trigger.setAttribute("aria-expanded",String(open));
+    for(const target of [window,window.visualViewport]){
+      target?.[open?"addEventListener":"removeEventListener"]("resize",positionMenu);
+      target?.[open?"addEventListener":"removeEventListener"]("scroll",positionMenu,true);
+    }
+    if(open){
+      search.value="";
+      filter();
+      menu.style.height="auto";
+      positionMenu();
+      // Evita deslocar a busca quando a lista abre acima e o filtro encurta o conteúdo.
+      menu.style.height=menu.offsetHeight+"px";
+      search.focus({preventScroll:true});
+    }
+  };
   const margin=parameter("Margem do Refin",d.refinMargin||"0,00",controls);
   const coef=parameter("Coeficiente do Refin",d.refinCoefficient||"",controls);
   const summary=node("tfoot",null,"si-summary"),output=node("div");
@@ -454,7 +536,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     return label.split(" - ")[0].match(/^\d{3,4}$/)?.[0]||norm(label).trim();
   }
   const star=button("",async()=>{
-    const bank=bankKey(offers[select.selectedIndex-2]);
+    const bank=bankKey(current.offer);
     if(!bank)return;
     const add=!preferred.has(bank);
     await api("lookups/preferred-bank",{bank,preferred:add});
@@ -463,7 +545,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
   });
   star.className="bank-favorite";
   function showPreference(){
-    const bank=bankKey(offers[select.selectedIndex-2]),active=preferred.has(bank);
+    const bank=bankKey(current.offer),active=preferred.has(bank);
     star.hidden=!bank;
     star.textContent=active?"★":"☆";
     star.title=active?"Remover dos bancos preferidos":"Adicionar aos bancos preferidos";
@@ -471,7 +553,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     star.setAttribute("aria-pressed",String(active));
   }
   const picker=node("div",null,"bank-picker");
-  picker.append(select.parentNode,star);
+  picker.append(trigger,menu,star);
   header.append(sim.querySelector("h3"),picker,generate);
   sim.prepend(header);
   sim.insertBefore(share,output);
@@ -509,7 +591,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
   }
   function calculate(){
     share.replaceChildren();
-    const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
+    const offer=current.offer,reduce=(offer?.mode||current.value)==="reduce";
     generate.onclick=null;
     margin.disabled=reduce;
     coef.parentNode.querySelector(".refin-caption").textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
@@ -520,7 +602,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     }
     const rows=Array.from(eligible(offer,k,reduce),({c,amount,balance,next,delta})=>({
       ...c,bank:c.bankName||c.bank,amount:money(amount),balance:money(balance),next:money(next),
-      delta,contract:c,selected:choices.get(c)??false
+      delta,contract:c,selected:choices.get(c)??true
     }));
     const cols=["Banco","Taxa estimada","Prazo","Parcela",...(reduce?["Nova parcela","Margem oriunda"]:[]),"Quitação",...(reduce?[]:["Troco"]),""];
     const t=dataTable(cols,"Simulação por contrato"),scroll=node("div",null,"si-scroll");
@@ -609,16 +691,19 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     }
     update();
   }
-  select.onchange=()=>{
+  function choose(table){
+    current=table;
+    trigger.value=table.value;
+    caption.textContent=table.label;
+    options.forEach((option,i)=>option.setAttribute("aria-selected",String(tables[i]===table)));
     showPreference();
-    choices.clear();const o=offers[select.selectedIndex-2];
+    choices.clear();const o=current.offer;
     coef.value=o?String(number(o.coefficient)).replace(".",","):initial;
     calculate();
-  };
+  }
   coef.oninput=margin.oninput=calculate;
   const best=bestOffer();
-  if(best>=0)select.value=String(best);
-  select.onchange();
+  choose(tables[best<0?0:best+2]);
 
 }
 function configureSearch(){
