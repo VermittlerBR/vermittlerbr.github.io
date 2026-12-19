@@ -44,7 +44,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
       if(!waiting||r.result)content.replaceChildren();
       else if(!identity.doc&&!content.childElementCount)content.append(pendingLayout("lookup"));
       onResult?.(r.result?.scheme==="SIAPE" ? r.result : null);
-      if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc);
+      if(r.result?.scheme==="SIAPE")renderLookup(content,r.result,r.updated,r.state!=="done",!!identity.doc,new Set(r.preferredBanks));
       if(r.expiresAt)state.textContent+=" · Válida até "+new Date(r.expiresAt).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
       retry.hidden=!!r.expiresAt||waiting||r.state==="unavailable"||profile?.permissions?.manage===false;
       retry.textContent=r.state==="idle"?"Consultar CPF":"Consultar novamente";
@@ -59,7 +59,7 @@ function lookupPanel(container,identity,request=false,onResult=null){
   load(request);
 }
 
-function renderLookup(root,d,at,previous,compact=false){
+function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
   const show=v=>v==null||v===""||/NaN|undefined/.test(String(v))?"—":String(v);
   const brl=v=>/^[-+]?\d+(\.\d+)?$/.test(v)?money(Number(v)):show(v);
   document.getElementById("bankHint")?.remove();
@@ -222,7 +222,7 @@ function renderLookup(root,d,at,previous,compact=false){
   const box=group("Contratos"),bar=node("div",null,"refin-bar");
   box.classList.add("contract-editor");
   bar.append(box.firstChild);
-  const restore=button("Restaurar",()=>renderLookup(root,d,at,previous));
+  const restore=button("Restaurar",()=>renderLookup(root,d,at,previous,false,preferred));
   restore.className="secondary";
   bar.append(restore);
   function parameter(label,value,parent=bar){
@@ -254,7 +254,7 @@ function renderLookup(root,d,at,previous,compact=false){
   }
   const added=parameter("Margem do Refin",(d.refinMargin||"0,00").replace(/R\$\s*/,""));
   const factor=parameter("Coeficiente do Refin",d.refinCoefficient||"");
-  const columns=["Banco","Parcela","Prazo","Parcelas restantes","Taxa estimada","Valor bruto","Quitação","Vl. liberado",""];
+  const columns=["Banco","Parcela","Parcelas restantes","Taxa estimada","Valor bruto","Quitação","Vl. liberado",""];
   const tableRefin=dataTable(columns,"Contratos"),refinScroll=node("div",null,"si-scroll");
   const all=node("input");all.type="checkbox";all.checked=false;all.setAttribute("aria-label","Incluir todos os contratos");
   tableRefin.tHead.rows[0].lastElementChild.append(all);
@@ -270,16 +270,17 @@ function renderLookup(root,d,at,previous,compact=false){
     let chosen=0,totalAmount=0,totalTerm=0,totalGross=0,totalBalance=0,net=0,bad=false;
     for(const item of entries){
       const {c,inputs:i,tr,check,amountCell}=item;
-      const amount=number(i.amount.value),term=number(i.term.value),remaining=number(i.remaining.value);
+      const amount=number(i.amount.value),term=number(c.total),remaining=number(i.remaining.value);
       const balance=number(i.balance.value),rate=number(i.rate.value),gross=number(i.gross.value);
-      const validRow=amount>0&&Number.isInteger(remaining)&&remaining>=0&&
-        (i.term.value===""||Number.isInteger(term)&&term>=remaining)&&rate>=0&&balance>=0&&gross>=0&&
-        [amount,rate,balance,gross].every(Number.isFinite);
+      const validContract=amount>0&&Number.isInteger(remaining)&&remaining>=0&&
+        (!term||Number.isInteger(term)&&term>=remaining)&&rate>=0&&balance>=0&&
+        [amount,rate,balance].every(Number.isFinite);
+      const validRow=validContract&&gross>=0&&Number.isFinite(gross);
       tr.classList.toggle("omitted",!check.checked);
       tr.classList.toggle("invalid-row",!validRow);
       signed(amountCell,check.checked?(validRow?rounded(gross-balance):NaN):0);
       amountCell.setAttribute("aria-pressed",String(check.checked));
-      Object.assign(c,{amount,remaining,total:term,estimatedSettlement:balance,estimatedRate:rate,invalid:!validRow});
+      Object.assign(c,{amount,remaining,estimatedSettlement:balance,estimatedRate:rate,invalid:!validContract});
       if(!check.checked)continue;
       chosen++;
       if(!validRow){bad=true;continue;}
@@ -288,10 +289,10 @@ function renderLookup(root,d,at,previous,compact=false){
     all.indeterminate=chosen>0&&chosen<entries.length;all.checked=chosen===entries.length;
     sums[0].textContent=chosen+(chosen===1?" contrato":" contratos");
     sums[1].textContent=bad?"—":money(totalAmount);
-    sums[3].textContent=bad?"—":totalTerm;
-    sums[5].textContent=bad?"—":money(totalGross);
-    sums[6].textContent=bad?"—":money(totalBalance);
-    signed(sums[7],!chosen?0:valid&&!bad?rounded(net+m/k):NaN);
+    sums[2].textContent=bad?"—":totalTerm;
+    sums[4].textContent=bad?"—":money(totalGross);
+    sums[5].textContent=bad?"—":money(totalBalance);
+    signed(sums[6],valid&&!bad?rounded(net+m/k):NaN);
     info.textContent=!valid?"Confira a margem e o coeficiente.":bad?"Confira os campos destacados. O prazo deve cobrir as parcelas restantes.":"Clique no valor liberado ou marque os contratos para simular.";
   }
   for(const c of contracts){
@@ -301,7 +302,6 @@ function renderLookup(root,d,at,previous,compact=false){
     function edit(key,initial,integer=false){
       const cell=tr.insertCell(),wrap=node("label",null,"pencil");
       const input=node("input");
-      if(key==="term")input.placeholder="—";
       input.value=initial;input.inputMode=integer?"numeric":"decimal";input.dataset.field=key;
       input.setAttribute("aria-label",columns[cell.cellIndex]+" · "+(c.number||tr.rowIndex));
       input.onfocus=()=>input.select();
@@ -320,7 +320,7 @@ function renderLookup(root,d,at,previous,compact=false){
     }
     const initialBalance=fmt(number(c.estimatedSettlement||c.settlement));
     edit("amount",fmt(number(c.amount)));
-    edit("term",+c.total>=+c.remaining&&+c.total>0?c.total:"",true);
+    if(!(number(c.total)>=number(c.remaining)&&number(c.total)>0))c.total="";
     edit("remaining",c.remaining??"",true);
     edit("rate",fmt(number(c.estimatedRate||c.rate||0))+"%");
     edit("gross",fmt(number(c.amount)/number(factor.value)));
@@ -373,6 +373,12 @@ function renderLookup(root,d,at,previous,compact=false){
     return /^-?\d+(\.\d+)?$/.test(s)?Number(s):NaN;
   }
   const select=field("Tabela de Portabilidade",node("select"));
+  if(CSS.supports("appearance","base-select")){
+    const face=node("button");
+    face.type="button";
+    face.append(node("selectedcontent"));
+    select.append(face);
+  }
   select.append(new Option("Simulação manual · Refinanciamento",""),new Option("Simulação manual · Redução","reduce"));
   offers.forEach((o,i)=>select.append(new Option(o.label,String(i))));
   const margin=parameter("Margem do Refin",d.refinMargin||"0,00",controls);
@@ -443,22 +449,33 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
   const generate=button("Enviar proposta",()=>{});
   generate.className="proposal-action";
   generate.title="Gerar mensagem para WhatsApp";
-  header.append(sim.querySelector("h3"),select.parentNode,generate);
+  function bankKey(offer){
+    const label=describeBank(offer?.label);
+    return label.split(" - ")[0].match(/^\d{3,4}$/)?.[0]||norm(label).trim();
+  }
+  const star=button("",async()=>{
+    const bank=bankKey(offers[select.selectedIndex-2]);
+    if(!bank)return;
+    const add=!preferred.has(bank);
+    await api("lookups/preferred-bank",{bank,preferred:add});
+    if(add)preferred.add(bank);else preferred.delete(bank);
+    showPreference();
+  });
+  star.className="bank-favorite";
+  function showPreference(){
+    const bank=bankKey(offers[select.selectedIndex-2]),active=preferred.has(bank);
+    star.hidden=!bank;
+    star.textContent=active?"★":"☆";
+    star.title=active?"Remover dos bancos preferidos":"Adicionar aos bancos preferidos";
+    star.setAttribute("aria-label",star.title);
+    star.setAttribute("aria-pressed",String(active));
+  }
+  const picker=node("div",null,"bank-picker");
+  picker.append(select.parentNode,star);
+  header.append(sim.querySelector("h3"),picker,generate);
   sim.prepend(header);
   sim.insertBefore(share,output);
-  function calculate(){
-    share.replaceChildren();
-    const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
-    generate.onclick=null;
-    margin.disabled=reduce;
-    coef.parentNode.querySelector(".refin-caption").textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
-    const k=number(coef.value),extra=reduce?0:number(margin.value);
-    summary.replaceChildren();output.replaceChildren();
-    if(!(k>0&&k<=1)||!Number.isFinite(extra)||extra<0){
-      output.append(node("p","Informe um coeficiente maior que zero e até 1 e uma margem não negativa."));return;
-    }
-    const cents=v=>Math.round(v*100)/100;
-    const rows=[];
+  function* eligible(offer,k,reduce){
     for(const c of contracts){
       if(c.invalid)continue;
       const amount=number(c.amount),balance=number(c.estimatedSettlement??c.settlement);
@@ -471,9 +488,40 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
           out(balance,offer.minBalance)||out(rate,offer.minRate,offer.maxRate)||
           out(paid,offer.minTerm,offer.maxTerm)||(!reduce&&change<+offer.minChange))continue;
       }
-      rows.push({...c,bank:c.bankName||c.bank,amount:money(amount),balance:money(balance),next:money(next),
-        delta:cents(reduce?amount-next:change),contract:c,selected:choices.get(c)??false});
+      yield {c,amount,balance,next,delta:rounded(reduce?amount-next:change)};
     }
+  }
+  function bestOffer(){
+    let best=-1,highest=0,hasPreferred=false;
+    offers.forEach((offer,index)=>{
+      const k=number(offer.coefficient);
+      if(offer.mode==="reduce"||!(k>0&&k<=1))return;
+      let total=0;
+      for(const {delta} of eligible(offer,k,false)){
+        if(delta>0&&Number.isFinite(delta))total+=Math.round(delta*100);
+      }
+      const favorite=preferred.has(bankKey(offer));
+      if(total>0 && (favorite&&!hasPreferred || favorite===hasPreferred&&total>highest)){
+        highest=total;best=index;hasPreferred=favorite;
+      }
+    });
+    return best;
+  }
+  function calculate(){
+    share.replaceChildren();
+    const offer=offers[select.selectedIndex-2],reduce=(offer?.mode||select.value)==="reduce";
+    generate.onclick=null;
+    margin.disabled=reduce;
+    coef.parentNode.querySelector(".refin-caption").textContent=reduce?"Coeficiente de redução":"Coeficiente do Refin";
+    const k=number(coef.value),extra=reduce?0:number(margin.value);
+    summary.replaceChildren();output.replaceChildren();
+    if(!(k>0&&k<=1)||!Number.isFinite(extra)||extra<0){
+      output.append(node("p","Informe um coeficiente maior que zero e até 1 e uma margem não negativa."));return;
+    }
+    const rows=Array.from(eligible(offer,k,reduce),({c,amount,balance,next,delta})=>({
+      ...c,bank:c.bankName||c.bank,amount:money(amount),balance:money(balance),next:money(next),
+      delta,contract:c,selected:choices.get(c)??false
+    }));
     const cols=["Banco","Taxa estimada","Prazo","Parcela",...(reduce?["Nova parcela","Margem oriunda"]:[]),"Quitação",...(reduce?[]:["Troco"]),""];
     const t=dataTable(cols,"Simulação por contrato"),scroll=node("div",null,"si-scroll");
     const includeAll=node("input");
@@ -485,9 +533,9 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     scroll.append(t);output.append(scroll);
     function update(){
       const chosen=rows.filter(r=>r.selected);
-      const bonus=chosen.length?cents(extra/k):0;
-      const sum=read=>cents(chosen.reduce((sum,r)=>sum+read(r),0));
-      const total=cents(sum(r=>r.delta)+bonus);
+      const bonus=rounded(extra/k);
+      const sum=read=>rounded(chosen.reduce((sum,r)=>sum+read(r),0));
+      const total=rounded(sum(r=>r.delta)+bonus);
       share.replaceChildren();
       includeAll.checked=!!rows.length&&chosen.length===rows.length;
       includeAll.indeterminate=!!chosen.length&&!includeAll.checked;
@@ -562,12 +610,15 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     update();
   }
   select.onchange=()=>{
+    showPreference();
     choices.clear();const o=offers[select.selectedIndex-2];
-    coef.value=o?String(Number(o.coefficient)).replace(".",","):initial;
+    coef.value=o?String(number(o.coefficient)).replace(".",","):initial;
     calculate();
   };
   coef.oninput=margin.oninput=calculate;
-  calculate();
+  const best=bestOffer();
+  if(best>=0)select.value=String(best);
+  select.onchange();
 
 }
 function configureSearch(){
