@@ -26,7 +26,7 @@ p,small,dt { color: var(--muted); }
 small { display: block; font-size: 12px; }
 button,input,select,textarea { font: inherit; }
 button { min-height: 38px; padding: 8px 14px; border: 1px solid transparent; border-radius: 8px; background: var(--ruby); color: white; font-size: 13px; font-weight: 620; cursor: pointer; }
-button:hover { background: #b72f4c; }
+button:where(:enabled:hover) { background: color-mix(in srgb,var(--ruby) 88%,black); }
 button:disabled { opacity: .52; cursor: default; }
 button.secondary { color: var(--ink); background: var(--raised); border-color: var(--line); }
 button.secondary:hover { background: #252a35; }
@@ -77,7 +77,7 @@ body:has(#desk:not([hidden])) #status:not(:empty), .signed-in #status:not(:empty
 
 /* Acesso e recuperação */
 body:has(#entry:not(.signed-in):not([hidden])) {
-  background: radial-gradient(ellipse at 24% 12%, #331923 0, transparent 50%), var(--wash);
+  background: radial-gradient(ellipse at 18% 18%, var(--tint), transparent 62%), var(--wash);
 }
 #entry:not(.signed-in) { max-width: 450px; margin: clamp(30px,11vh,100px) auto 40px; padding: clamp(22px,4vw,34px); border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
 #entry:not(.signed-in) h1 { margin-bottom: 12px; font-size: 29px; }

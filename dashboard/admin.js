@@ -410,8 +410,8 @@ function settingsInput(label, type, value) {
   field.append(input);
   return { field, input };
 }
-function companyAction(label, action) {
-  const button = node("button", label);
+function companyAction(label, action, variant) {
+  const button = node("button", label, variant);
   button.type = "button";
   button.onclick = async () => {
     button.disabled = true;
@@ -472,7 +472,7 @@ function companyPanels() {
           confirm("Encerrar as sessões e revogar o acesso de " + c.name + "?")
         )
           await save("revoke");
-      }),
+      }, "danger"),
     );
     sub.dataset.terms = terms;
     el("subscriptions").append(sub);
@@ -643,13 +643,13 @@ function userPanel(u, trigger) {
       await refresh();
       statusText("Sessão encerrada.");
     });
-    end.className = "secondary";
+    end.className = "danger";
     actions.append(end);
   }
   const access = node(
     "button",
     u.disabled ? "Reativar acesso" : "Desativar acesso",
-    "secondary",
+    u.disabled ? "secondary" : "danger",
   );
   access.onclick = () => changeAccess(u, access);
   actions.append(access);

@@ -104,7 +104,6 @@
  --tint:#15375d;--stripe:#132a43;--heading:#174369;--focus:#7fc6ff;
 }
 [data-theme=azul] :is(.sidebar,.wiki-sidebar){background:#0b1d32}
-[data-theme=azul] button:not(.secondary):not(.text-action):hover{background-color:#134f99;color:white}
 [data-theme=azul] .wiki-margin{background:linear-gradient(120deg,var(--tint),var(--paper));border-color:var(--line)}
 [data-theme=azul] :is(.wiki-margin span,.wiki-margin small,.sheet-type,.si-margins small:first-child,.assignment-strip .assigned){color:var(--accent)}
 :is([data-theme=claro],[data-theme=azul]) :is(th,tbody tr:hover,.track,.state){background:var(--raised);color:var(--ink)}
@@ -159,11 +158,11 @@
 #lookupOutput .bank-option:nth-child(-n+2){font-weight:700;color:#111}
 #lookupOutput .bank-option[aria-selected=true]{background:#2f414f;color:white}
 #lookupOutput .bank-option:is(:hover,.active){background:#e8efff;color:#142754}
-#lookupOutput .proposal-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--port);color:white;padding:6px 15px;font-size:13px;line-height:1.3;white-space:nowrap;border-radius:7px}
+#lookupOutput .proposal-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--port);color:#281a09;padding:6px 15px;font-size:13px;line-height:1.3;white-space:nowrap;border-radius:7px}
 #lookupOutput .proposal-action::before{content:"";display:block;width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='2' y='7' width='16' height='13' rx='2'/%3E%3Cpath d='M3 8l7 6 7-6M6 4h14a2 2 0 0 1 2 2v10'/%3E%3C/svg%3E") center/contain no-repeat}
-#lookupOutput .proposal-action:enabled:hover{background:#ce6500}
+#lookupOutput .proposal-action:enabled:hover{background:#ffad40;color:#281a09}
 #lookupOutput .portability .si-scroll{max-height:none}
-#lookupOutput .portability .si-scroll th{background:var(--port);color:white}
+#lookupOutput .portability .si-scroll th{background:var(--port);color:#281a09}
 #lookupOutput .portability .si-scroll :is(td,th):last-child:not([colspan]){width:65px;text-align:center}
 #lookupOutput .portability .si-scroll input[type=checkbox]{accent-color:#ff6f3a;min-height:0;width:15px;height:15px;margin:0;vertical-align:middle;cursor:pointer}
 #lookupOutput .portability .si-summary{display:table-footer-group;background:var(--paper);border-top:2px solid var(--line)}

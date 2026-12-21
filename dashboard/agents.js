@@ -71,7 +71,7 @@ async function loadAgents(){
         const toggle=node("button",a.active?"Pausar":"Ativar","secondary");
         toggle.onclick=async()=>{try{await post("admin/agents",{id:a.id,active:!a.active});await loadAgents();}catch(e){statusText(e.message)}};
         card.append(node("strong",a.name+" · "+label),node("p",a.seen?"Último contato "+new Date(a.seen).toLocaleString("pt-BR")+" · CPU "+a.cpu+"% · RAM da máquina "+a.ram+" MiB":"Sem contato"),
-          node("p",a.done+" concluídas · "+a.errors+" erros · Tempo médio "+(a.done?(a.elapsed/a.done/1000).toFixed(1)+" s":"—")),toggle);
+          node("p",a.done+(a.done===1?" concluída":" concluídas")+" · "+a.errors+(a.errors===1?" erro":" erros")+" · Tempo médio "+(a.done?(a.elapsed/a.done/1000).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})+" s":"—")),toggle);
         group.append(card);
       }
       area.append(group);

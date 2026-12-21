@@ -216,6 +216,7 @@ function drawDirectory() {
     if (identity.CPF) account.append(node("small",displayValue("CPF",identity.CPF)));
     row.insertCell().textContent = records.length;
     for (const r of ["vendedor","digitador"]) row.insertCell().textContent = assigned.filter(m=>m.role === r).map(m=>m.name).join(", ") || "Sem atribuição";
+    labelDirectoryRow(row);
   }
   const count = table.tBodies[0].rows.length;
   el("clientCount").textContent = count + (count === 1 ? " cliente" : " clientes");
@@ -278,6 +279,11 @@ function editPermissions(person, trigger) {
     } catch(error) { report(error); } finally {save.disabled=false;}
   };
 }
+// Os mesmos títulos identificam os campos nos cartões de telas estreitas.
+function labelDirectoryRow(row) {
+  const headers = row.closest("table").tHead.rows[0].cells;
+  for (const cell of row.cells) cell.dataset.label = headers[cell.cellIndex].textContent;
+}
 function drawStaff() {
   const role = el("staffRole").value, query = norm(el("staffQuery").value.trim());
   const rows = staff.filter(p => (!role || p.role === role) && norm(p.name + " " + p.login).includes(query));
@@ -295,6 +301,7 @@ function drawStaff() {
     edit.setAttribute("aria-label","Editar permissões de " + person.name);
     edit.onclick = () => editPermissions(person,edit);
     row.insertCell().append(edit);
+    labelDirectoryRow(row);
   }
   const seats = profile.company?.seats, full = Number.isInteger(seats) && seats !== -1 && staff.length >= seats;
   el("seatCount").textContent = seats === -1 ? staff.length + " · Sem limite de vagas" : staff.length + " de " + seats + " vagas ocupadas";
