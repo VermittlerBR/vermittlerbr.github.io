@@ -156,12 +156,10 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
   root.replaceChildren(grid,middle);
   function bankCell(td,value){
     const code=value.match(/^\d{1,4}/)?.[0];
-    const bank=bankPatterns.find(b=>code&&b.code===code.padStart(3,"0"))||
-      bankPatterns.find(b=>b.match.test(norm(value)));
+    const bank=resolveBank(code,value);
     const logo=node("img");
-    const extra={"025":"025-alfa","254":"254-parana","465":/quero/i.test(value)?"465-queromaiscredito":"465-capitalconsig","1000":"1000-sabemi"};
     logo.alt="";
-    logo.src="/portal/bancos/"+(extra[code]?extra[code]+".png":(bank?.key||"padrao")+".svg");
+    setBankImage(logo,bank);
     const trigger=node("button",null,"bank-trigger");
     trigger.type="button";trigger.setAttribute("aria-label",value);
     if(["daycoval","ifood","banpara","artta","paycash"].includes(bank?.key))trigger.classList.add("on-dark");
@@ -473,8 +471,7 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
   function describeBank(value,code){
     const label=String(value||"").trim();
     const id=label.match(/^\d{1,4}\b/)?.[0]||code;
-    const bank=bankPatterns.find(b=>id&&b.code===String(id).padStart(3,"0"))||
-      bankPatterns.find(b=>b.match.test(norm(label)));
+    const bank=resolveBank(id,label);
     const name=label.replace(/^\d{1,4}\s*[-–]?\s*/,"").split(/\s+[-–]\s+/)[0]||bank?.name;
     return [id?String(id).padStart(3,"0"):bank?.code,name].filter(Boolean).join(" - ");
   }

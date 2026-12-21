@@ -1,9 +1,3 @@
-const bankPatterns = bankCatalog.map(([key, code, name, pattern]) => ({
-  key,
-  code,
-  name,
-  match: new RegExp("\\b(?:" + pattern + ")\\b"),
-}));
 function bankIcon(item) {
   const raw = [
     item.Banco,
@@ -15,14 +9,10 @@ function bankIcon(item) {
   const id = String(
     item["Código do banco"] ||
       item["ID do banco"] ||
-      String(item.Banco || "").match(/^\d{3}\b/)?.[0] ||
+      String(item.Banco || "").match(/^\d{3,4}\b/)?.[0] ||
       "",
   );
-  const bank =
-    bankPatterns.find((b) => id && b.code === id.padStart(3, "0")) ||
-    raw
-      .map((label) => bankPatterns.find((b) => b.match.test(norm(label))))
-      .find(Boolean);
+  const bank = resolveBank(id,...raw);
   const rubrica =
     String(item.Rubrica || "").match(/^(\d+)\s*-/)?.[1] || item["Código"];
   const label = [
@@ -38,11 +28,7 @@ function bankIcon(item) {
   icon.setAttribute("aria-label", label);
   const img = node("img");
   img.alt = "";
-  img.onerror = () => {
-    img.onerror = null;
-    img.src = "/portal/bancos/padrao.svg";
-  };
-  img.src = "/portal/bancos/" + (bank?.key || "padrao") + ".svg";
+  setBankImage(img,bank);
   if (["daycoval", "ifood", "banpara", "artta", "paycash"].includes(bank?.key))
     icon.classList.add("on-dark");
   icon.append(img);

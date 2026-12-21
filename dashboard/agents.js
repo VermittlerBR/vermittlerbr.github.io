@@ -31,7 +31,27 @@ async function loadAgents(){
       }
       filter.oninput=draw;
       draw();
-      catalog.append(filter,list);
+      const sync=node("button","Importar novos logos","secondary");
+      sync.type="button";
+      const result=node("output");
+      result.setAttribute("aria-live","polite");
+      sync.onclick=async()=>{
+        sync.disabled=true;
+        result.textContent="";
+        let after="",count=0;
+        const failed=[];
+        try {
+          do {
+            const page=await post("admin/bank-logos",{after});
+            after=page.next;
+            count+=page.imported;
+            failed.push(...page.failed);
+          } while(after);
+          result.textContent="Importados: "+count+(failed.length?" · Falhas: "+failed.join(", "):"");
+        } catch(e){result.textContent=e.message;}
+        finally{sync.disabled=false;}
+      };
+      catalog.append(sync,result,filter,list);
       area.before(catalog);
       const old=el("logoCatalog");
       if(old){catalog.open=old.open;filter.value=old.querySelector("input").value;draw();old.remove();}

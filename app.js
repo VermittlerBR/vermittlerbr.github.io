@@ -538,7 +538,7 @@ function loadScript(src){
   return scripts.get(src);
 }
 function loadConsultation(){
-  return Promise.all(["/portal/bancos.js","/portal/documents.js","/portal/busca.js","/portal/consultas.js"].map(loadScript));
+  return Promise.all(["/portal/bancos.js","/portal/documents.js","/portal/busca.js","/portal/consultas.js"].map(loadScript)).then(loads=>loadBankLogos().then(()=>loads));
 }
 let library=null;
 const usesLibrary=view=>["documentsView","clientsView","wikiView"].includes(view);
