@@ -238,3 +238,24 @@ main > #entry.login-layout:not(.signed-in,[hidden]) {
 #lookupOutput .bank-trigger:not(.on-dark):hover { background: white; }
 #lookupOutput .si-scroll .bank-trigger.on-dark:hover { background: #222837; }
 :root [data-view=clientsView] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2'/%3E%3C/svg%3E"); }
+
+/* Recuperação por etapas. */
+.recovery main #entry { max-width: 444px; padding: clamp(22px,5vw,36px); text-align: center; }
+.recovery .recovery-brand { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 18px; font-weight: 700; letter-spacing: -.6px; }
+.recovery .shield { display: grid; place-items: center; margin: 26px auto 18px; width: 84px; height: 84px; border-radius: 50%; color: var(--accent); background: var(--tint); }
+.recovery #entry h1 { font-size: clamp(23px,5vw,27px); margin-bottom: 10px; }
+.recovery #instruction { line-height: 1.55; overflow-wrap: anywhere; text-wrap: pretty; }
+.recovery #entry form { gap: 12px; }
+.recovery #entry label { text-align: left; }
+.recovery #entry input { font-size: 16px; }
+.recovery #entry input[name=code] { font: 650 26px/1.25 ui-monospace,monospace; text-align: center; letter-spacing: .32em; padding: 13px 0 13px .32em; }
+.recovery #entry input[name=code]::placeholder { color: var(--muted); font-weight: 400; }
+.recovery #entry input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-color: transparent; }
+.recovery #entry #useResetCode { margin-top: 0; }
+.recovery #restartRecovery { width: 100%; margin-top: 12px; }
+.recovery #entry #status:not(:empty) { margin: 14px auto 0; text-align: left; padding: 12px 14px; line-height: 1.5; color: var(--ink); }
+.recovery #entry .access-nav { margin: 16px 0 -6px; }
+@media(max-width: 400px) {
+  .recovery .shield { width: 68px; height: 68px; margin: 20px auto 14px; }
+  .recovery .shield svg { width: 42px; }
+}

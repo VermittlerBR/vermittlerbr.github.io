@@ -32,6 +32,9 @@ function form(id, handle) {
     const button = event.submitter || f.querySelector("button");
     if (button.disabled) return;
     statusText("");
+    const alternate = id === "forgot" ? el("useResetCode") :
+      ["verifyCode","reset"].includes(id) ? el("restartRecovery") : null;
+    if (alternate) alternate.disabled = true;
     button.disabled = true;
     try {
       await handle(Object.fromEntries(new FormData(f)));
@@ -39,6 +42,7 @@ function form(id, handle) {
     } catch (e) {
       statusText(e.message);
     } finally {
+      if (alternate) alternate.disabled = false;
       button.disabled = false;
     }
   };
@@ -192,21 +196,52 @@ if (el("owner")) {
     statusText("Conta criada. Volte ao login para entrar.");
   });
 }
-function showReset() {
-  openPanel("Redefinir senha", el("resetStep"), el("useResetCode"));
-  el("reset").elements.code.focus();
+if (el("verifyCode")) {
+  const request = el("forgot"), verify = el("verifyCode"), reset = el("reset");
+  let ticket, address = "";
+  function step(active,title,description) {
+    for (const form of [request,verify,reset]) form.hidden = form !== active;
+    el("restartRecovery").hidden = !active || active === request;
+    el("recoveryTitle").textContent = title;
+    el("instruction").textContent = description;
+    statusText("");
+    el("recoveryTitle").focus();
+  }
+  function showCode(login) {
+    address = login.trim();
+    verify.elements.login.value = address;
+    el("verifyAddress").hidden = !!address;
+    const masked = address.replace(/^(.).*@/,"$1•••@");
+    step(verify,"Verifique seu e-mail",address
+      ? "Se houver uma conta para "+masked+", o código chegará por e-mail. Ele vale por 15 minutos."
+      : "Informe o e-mail da conta e o código recebido nos últimos 15 minutos.");
+    (address ? verify.elements.code : verify.elements.login).focus();
+  }
+  el("useResetCode").onclick = () => showCode(request.elements.login.validity.valid ? request.elements.login.value : "");
+  el("restartRecovery").onclick = () => {
+    ticket = null;
+    request.elements.login.value = verify.elements.login.value || address;
+    verify.reset(); reset.reset();
+    step(request,"Recuperar senha","Confira o e-mail da conta. Aguarde um minuto entre envios.");
+    request.elements.login.focus();
+  };
+  if (location.hash === "#codigo") showCode("");
+  form("forgot",async data=>{
+    await post("forgot",data);
+    showCode(data.login);
+  });
+  form("verifyCode",async data=>{
+    address=data.login;
+    ticket=(await post("reset/verify",data)).ticket;
+    step(reset,"Crie uma nova senha","Use pelo menos 12 caracteres. As sessões abertas serão encerradas.");
+    reset.elements.password.focus();
+  });
+  form("reset",async data=>{
+    await post("reset",{...data,ticket});
+    ticket=null;
+    step(null,"Senha atualizada","Entre na sua conta com a nova senha.");
+    el("lockMark").style.display="none";
+    el("doneMark").style.display="";
+    history.replaceState(null,"",location.pathname);
+  });
 }
-if (el("useResetCode")) el("useResetCode").onclick = showReset;
-if (el("reset") && location.hash === "#codigo") showReset();
-form("forgot", async (data) => {
-  await post("forgot", data);
-  showReset();
-  statusText(
-    "Se houver uma conta, você receberá um código válido por 15 minutos. Cole o código inteiro para continuar.",
-  );
-});
-form("reset", async (data) => {
-  await post("reset", { ...data, code: data.code.trim() });
-  closePanel();
-  statusText("Senha atualizada. Volte ao login para entrar.");
-});

@@ -210,7 +210,7 @@ function resetCard() {
   el("wikiEmpty").hidden = false;
   el("wikiEmpty").querySelector("h2").textContent = "Selecione um cliente";
   el("wikiEmpty").querySelector("p").textContent =
-    "Escolha um documento na lista para consultar a ficha.";
+    "Abra um documento na biblioteca para ver a ficha e os contratos do cliente.";
   for (const item of el("docs").querySelectorAll("[aria-current]"))
     item.removeAttribute("aria-current");
 }

@@ -11,52 +11,39 @@
     <link rel="stylesheet" href="/portal/ux.css" />
     <script src="/portal/tema.js"></script>
   </head>
-  <body>
-    <header>
-      <img class="brand" src="/rubi.svg" alt="" /> <span>Vermittler</span>
-    </header>
+  <body class="recovery">
     <main>
-      <section id="entry">
-        <div class="form-brand">
-          <img src="/rubi.svg" alt="" /><strong>Vermittler</strong>
+      <section id="entry" aria-labelledby="recoveryTitle">
+        <div class="recovery-brand"><img src="/rubi.svg" alt="" width="30" height="30">Vermittler</div>
+        <div class="shield" aria-hidden="true">
+          <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M24 3 41 9v12c0 11-7 19-17 24C14 40 7 32 7 21V9Z"/>
+            <g id="lockMark"><rect x="16" y="21" width="16" height="12" rx="3"/><path d="M19 21v-4a5 5 0 0 1 10 0v4m-5 5v2"/></g>
+            <path id="doneMark" d="m16 23 6 6 11-12" style="display:none"/>
+          </svg>
         </div>
-        <h1>Recuperar senha</h1>
-        <p>Informe o e-mail da conta para receber o código de recuperação.</p>
+        <h1 id="recoveryTitle" tabindex="-1">Recuperar senha</h1>
+        <p id="instruction">Informe o e-mail da sua conta para receber um código de seis dígitos.</p>
         <form id="forgot">
-          <label
-            >E-mail cadastrado<input
-              name="login"
-              type="email"
-              autocomplete="email"
-              required /></label
-          ><button>Enviar código por e-mail</button>
+          <label>E-mail da conta<input name="login" type="email" autocomplete="email" placeholder="nome@empresa.com" maxlength="80" required></label>
+          <button>Enviar código</button>
+          <button type="button" class="secondary" id="useResetCode">Já tenho um código</button>
         </form>
-        <button type="button" class="secondary" id="useResetCode">Já tenho um código</button><div id="resetStep" hidden>
-          <form id="reset">
-            <label
-              >Código recebido<input
-                name="code"
-                autocomplete="one-time-code"
-                autocapitalize="none"
-                spellcheck="false"
-                required /></label
-            ><label
-              >Nova senha (mínimo de 12 caracteres)<input
-                name="password"
-                type="password"
-                minlength="12"
-                maxlength="256"
-                autocomplete="new-password"
-                required /></label
-            ><button>Redefinir senha</button>
-          </form>
-        </div>
+        <form id="verifyCode" hidden>
+          <label id="verifyAddress">E-mail da conta<input name="login" type="email" autocomplete="email" maxlength="80" required></label>
+          <label>Código de seis dígitos<input name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></label>
+          <button>Verificar código</button>
+        </form>
+        <form id="reset" hidden>
+          <label>Nova senha<input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+          <button>Redefinir senha</button>
+        </form>
         <p id="status" role="status"></p>
+        <button type="button" class="secondary" id="restartRecovery" hidden>Solicitar outro código</button>
         <nav class="access-nav"><a href="/">Voltar ao login</a></nav>
       </section>
     </main>
     <script src="/config.js"></script>
-    <script src="/portal/dialog.js"></script>
     <script src="/acesso.js"></script>
   </body>
 </html>

@@ -51,3 +51,10 @@
   #card .doc-actions button:not(.history-button) { flex:1 1 125px }
   #docs { max-height:48dvh }
 }
+
+#wikiView #wikiEmpty { width:100%; max-width: 400px; padding: 28px 18px; gap: 10px; }
+#wikiView #wikiEmpty span { width: 96px; height: 96px; border-radius: 28px; color: var(--accent); background: var(--tint); margin-bottom: 10px; }
+#wikiView #wikiEmpty svg { display: block; width: 64px; height: 64px; fill: none; stroke: currentColor; }
+#wikiView #wikiEmpty h2 { font-size: clamp(20px,2vw,24px); letter-spacing: -.035em; }
+#wikiView #wikiEmpty p { max-width: 36ch; text-wrap: balance; line-height: 1.6; }
+@media(max-width:960px) { #wikiView #wikiEmpty { min-height: 240px; } }
