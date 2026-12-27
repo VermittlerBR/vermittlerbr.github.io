@@ -27,7 +27,7 @@ async function loadAgents(){
           link.target="_blank";link.rel="noopener noreferrer";
           list.append(link,node("small",new Date(first_seen).toLocaleDateString("pt-BR")));
         }
-        if(!list.children.length)list.append(node("p","Nenhuma logo encontrada."));
+        if(!list.children.length)list.append(node("p","Nenhuma logo encontrada.", "empty-note"));
       }
       filter.oninput=draw;
       draw();
@@ -64,7 +64,7 @@ async function loadAgents(){
       const group=node("section",null,"panel");
       group.append(node("h2",company.name),node("p",count("waiting",1)+" automáticas · "+count("waiting",0)+" manuais · "+count("running")+" em andamento · "+count("failed")+" falhas"));
       const machines=agents.filter(a=>a.tenant===company.id);
-      if(!machines.length)group.append(node("p","Nenhum agente vinculado."));
+      if(!machines.length)group.append(node("p","Nenhum agente vinculado.", "empty-note"));
       for(const a of machines){
         const card=node("article",null,"agent-row");
         const label=!a.active?"Pausado":Date.now()-a.seen>60000?"Offline":a.running?"Consultando":a.state==="ready"?"Online":"Aguardando login";

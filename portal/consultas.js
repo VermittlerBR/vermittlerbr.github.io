@@ -151,7 +151,7 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
     line.append(node("strong",tel.number),node("small",[tel.source,tel.quality].filter(Boolean).join(" · ")),button("Copiar",()=>copyLookup(tel.number)));
     phones.append(line);
   }
-  if(!d.phones?.length)phones.append(node("p","Sem telefones informados."));
+  if(!d.phones?.length)phones.append(node("p","Sem telefones informados.", "empty-note"));
   middle.append(margins,phones);
   root.replaceChildren(grid,middle);
   function bankCell(td,value){
@@ -182,7 +182,7 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
   function table(title,columns,items,totals=[]){
     const box=group(title+" ("+items.length+")");
     root.append(box);
-    if(!items.length){box.append(node("p","Nenhum registro informado."));return;}
+    if(!items.length){box.append(node("p","Nenhum registro informado.", "empty-note"));return;}
     columns=columns.filter(([,key])=>items.some(item=>show(typeof key==="function"?key(item):item[key])!=="—"));
     const scroll=node("div",null,"si-scroll"),t=dataTable(columns.map(x=>x[0]),title);
     scroll.append(t);box.append(scroll);
@@ -340,7 +340,7 @@ function renderLookup(root,d,at,previous,compact=false,preferred=new Set()){
   refinScroll.append(tableRefin);
   box.append(bar,refinScroll,info);
   if(entries.length){root.append(box);refresh();}
-  else root.append(node("p","Nenhum contrato ativo informado."));
+  else root.append(node("p","Nenhum contrato ativo informado.", "empty-note"));
   const cards=node("div",null,"si-cards");
   for(const [type,label] of [["RMC","Cartão consignável"],["RCC","Cartão benefício"]]){
     table(label+" · "+type,[...base,["Valor da parcela","amount"]],(d.cards||[]).filter(c=>c.type===type));
@@ -650,7 +650,7 @@ ${extra?"📌 A simulação inclui uma margem adicional de "+money(extra)+" por 
     if(!rows.length){
       const message=t.tBodies[0].insertRow().insertCell();
       message.colSpan=cols.length;message.className="no-offer";
-      message.textContent="Nenhum contrato elegível para esta simulação.";
+      message.append(node("p","Nenhum contrato elegível para esta simulação.","empty-note"));
     }
     for(const r of rows){
       const tr=t.tBodies[0].insertRow(),check=node("input");

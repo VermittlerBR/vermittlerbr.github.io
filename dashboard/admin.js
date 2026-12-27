@@ -55,7 +55,7 @@ function drawAdminCharts() {
       alerts.append(item);
     }
   if (!alerts.childElementCount)
-    alerts.append(node("p", "Nenhum alerta de prazo ou armazenamento."));
+    alerts.append(node("p", "Nenhum alerta de prazo ou armazenamento.", "empty-note"));
   const enabled = report.users.filter((u) => !u.disabled && !u.companyDisabled);
   window.renderAdminCharts(
     charts,
@@ -186,7 +186,7 @@ function drawOverview() {
     }),
   );
   if (!report.companies.length)
-    el("companies").append(node("p", "Nenhuma empresa cadastrada."));
+    el("companies").append(node("p", "Nenhuma empresa cadastrada.", "empty-note"));
   el("updated").textContent = "Atualizado em " + date.format(report.at);
   drawAccounts();
   companyPanels();
@@ -234,6 +234,7 @@ function drawAccounts() {
         report.users.length
           ? "Nenhum usuário corresponde ao filtro."
           : "Nenhum usuário cadastrado.",
+        "empty-note",
       ),
     );
     return;
@@ -430,7 +431,7 @@ function companyPanels() {
   el("limits").replaceChildren();
   if (!report.companies.length) {
     for (const id of ["subscriptions", "limits"])
-      el(id).append(node("p", "Nenhuma empresa cadastrada."));
+      el(id).append(node("p", "Nenhuma empresa cadastrada.", "empty-note"));
   }
   for (const c of report.companies) {
     const terms = searchText([c.name, c.owner, c.login].join(" "));

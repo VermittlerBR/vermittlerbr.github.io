@@ -340,7 +340,8 @@ function render() {
         "li",
         docs.length
           ? "Nenhum resultado para esta busca."
-          : "Abra um extrato ou contracheque no leitor conectado para iniciar sua carteira.",
+          : "Com sua conta conectada ao Leitor Vermittler, abra um extrato ou contracheque e envie o documento para sua carteira.",
+        "empty-note",
       ),
     );
   el("clearSearch").disabled = !(

@@ -193,7 +193,7 @@ function contractsPanel(items) {
     }
     toolbar.hidden = note.hidden = !groups.get("Contratos").length && !groups.get("Cartões").length;
     draw();
-    if (!items.length) content.append(node("p","Nenhum contrato ou rubrica identificado."));
+    if (!items.length) content.append(node("p","Nenhum contrato ou rubrica identificado.", "empty-note"));
   };
   function draw() {
     content.replaceChildren();
@@ -303,7 +303,7 @@ function historyButton(path) {
       }
       content.className = "table-scroll";
       content.replaceChildren(
-        rows.length ? table : node("p", "Nenhuma movimentação registrada."),
+        rows.length ? table : node("p", "Nenhuma movimentação registrada.", "empty-note"),
       );
     } catch (error) {
       if (dialog.open) content.textContent = error.message;
