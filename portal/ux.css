@@ -257,6 +257,14 @@ main > #entry.login-layout:not(.signed-in,[hidden]) {
   .recovery .shield svg { width: 42px; }
 }
 
+/* Atividade preserva o centro do ícone na extremidade do cabeçalho. */
+#activityReport .metric-icon {
+  display:grid; place-items:center; width:29px; height:29px;
+  background:none; border:0; border-radius:0; color:var(--accent);
+}
+#activityReport .metric-icon::before { width:24px; height:24px; }
+#overviewArea .chart-key span { overflow-wrap:anywhere; }
+
 /* Indicadores da visão geral. A máscara SVG usa uma única cor do tema. */
 #overviewArea .metric-card { position:relative; isolation:isolate; overflow:hidden; text-align:center; }
 #overviewArea .metric-heading {
