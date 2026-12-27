@@ -42,8 +42,6 @@ h1 { letter-spacing: -.035em; text-wrap: balance; }
 :root .sidebar button[aria-current=page] { color: var(--accent); background: var(--tint); border-color: transparent; font-weight: 650; }
 .sidebar .nav-brand > :not(img,button) { min-width: 0; }
 .sidebar .nav-toggle { flex: none; }
-[data-view=adminAgents] { --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.8' fill='none' stroke-linecap='round'%3E%3Crect x='3' y='3' width='18' height='7' rx='2'/%3E%3Crect x='3' y='14' width='18' height='7' rx='2'/%3E%3Cpath d='M7 6.5h.5 M7 17.5h.5'/%3E%3C/svg%3E"); }
-[data-view=adminLimits] { --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='1.8' fill='none' stroke-linejoin='round'%3E%3Cpath d='M2 21h20M4 21V3h11v18m0-13h5v13M7 7h2m2 0h1m-5 4h2m2 0h1m-5 4h2m2 0h1'/%3E%3C/svg%3E"); }
 :root :is(.chips,.wiki-chips) button { min-height: 34px; border-radius: 18px; font-weight: 600; }
 :root :is(.chips,.wiki-chips) button[aria-pressed=true] { background: var(--tint); border-color: var(--accent); color: var(--accent); }
 :root .table-scroll :is(th,td) { font-variant-numeric: tabular-nums; }
@@ -237,7 +235,6 @@ main > #entry.login-layout:not(.signed-in,[hidden]) {
 #lookupOutput .refin-field .refin-caption { color: var(--muted); }
 #lookupOutput .bank-trigger:not(.on-dark):hover { background: white; }
 #lookupOutput .si-scroll .bank-trigger.on-dark:hover { background: #222837; }
-:root [data-view=clientsView] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2'/%3E%3C/svg%3E"); }
 
 /* Recuperação por etapas. */
 .recovery main #entry { max-width: 444px; padding: clamp(22px,5vw,36px); text-align: center; }
@@ -261,16 +258,28 @@ main > #entry.login-layout:not(.signed-in,[hidden]) {
 }
 
 /* Indicadores da visão geral. A máscara SVG usa uma única cor do tema. */
-#overviewArea .metric-card { text-align: center; }
+#overviewArea .metric-card { position:relative; isolation:isolate; overflow:hidden; text-align:center; }
 #overviewArea .metric-heading {
   justify-content: center; gap: 9px; font-size: 16px; font-weight: 650;
   line-height: 1.35; letter-spacing: -.015em;
 }
+/* O desenho ocupa toda a altura. A posição compensa a área vazia do viewBox. */
 #overviewArea .metric-icon {
-  order: -1; display: grid; width: 23px; height: 23px; background: none;
-  border: 0; border-radius: 0; color: var(--accent);
+  position:absolute; inset:0; z-index:-1; pointer-events:none; container-type:size;
+  display:block; width:100%; height:100%; border:0; border-radius:0;
+  color:var(--accent); background:none;
 }
-#overviewArea .metric-icon::before { width: 100%; height: 100%; }
+#overviewArea .metric-icon::before {
+  content:""; display:block; width:100%; height:100%;
+  mask:var(--icon) left -36.75cqh center / auto 126% no-repeat;
+  background:linear-gradient(90deg,currentColor,transparent min(125px,50%));
+  opacity:.34;
+}
+#overviewArea [data-icon=file]::before { mask-position:left -42cqh center; }
+#overviewArea [data-icon=clock]::before { mask-size:auto 119%; mask-position:left -34.7cqh center; }
+@media(max-width:600px) {
+  #overviewArea .metric-icon::before { opacity:.20; }
+}
 #overviewArea .metric-card > strong { margin: 12px 0 4px; text-align: center; }
 #overviewArea .chart-panel h2,#overviewArea .document-panel h2 { font-size: 18px; }
 @media(max-width:760px) {
@@ -303,4 +312,36 @@ main > #entry.login-layout:not(.signed-in,[hidden]) {
 @media(max-width: 960px) {
   #overviewArea .document-panel .panel-heading { padding:16px; }
   #overviewArea .document-panel .empty-note { margin:0 16px 16px; }
+}
+
+/* Reservar o espaço antes da resposta, sem exibir controles desatualizados. */
+#profileLoading:empty { display:none; }
+#profileLoading { grid-column:1/-1; min-width:0; }
+#profileLoading .ghost-cards { grid-template-columns:minmax(0,1fr); gap:18px; }
+#profileLoading .ghost-card { min-height:350px; padding:24px; }
+#profileLoading .ghost-card:only-child { max-width:660px; }
+@media(min-width:1120px) {
+  #profileLoading .ghost-cards:has(> :nth-child(2)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+/* Uma transição por região. Não animar linhas, campos ou valores a cada edição. */
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes portal-enter { from { opacity:0; } to { opacity:1; } }
+  @keyframes panel-enter { from { opacity:0; translate:0 5px; } to { opacity:1; translate:0 0; } }
+  :where(#entry,#desk,#links,#entry form,.workspace-content > section,
+    #links section[id^="admin"],.sidebar.expanded .nav-items,
+    #activityReport,#activityLoading,#dateAlerts,#inviteOutput,#card,#wikiEmpty,
+    #secondFactor,#entryStatus:not(:empty),#tenantLogo,#avatar,
+    #companies > .company,#subscriptions > .manage-card,#limits > .manage-card,
+    #accounts > table,#agentList > .agent-row,
+    #overviewArea:not(:empty),#pendingDocs:not(:empty),#lookupOutput:not(:empty),
+    #status:not(:empty),.dialog-status:not(:empty),#storageResult:not(:empty),
+    .pending-layout,.empty-note) {
+    animation:portal-enter 160ms ease-out;
+  }
+  :where(#storagePolicy,#profileForm,dialog[open],
+    #clientDirectory > table,#employees > table,#docs > .pending-layout,
+    #adminCharts > .chart-grid,details[open] > :not(summary)) {
+    animation:panel-enter 180ms ease-out;
+  }
+  dialog[open]::backdrop { animation:portal-enter 160ms ease-out; }
 }

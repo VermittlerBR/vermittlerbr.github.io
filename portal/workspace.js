@@ -317,7 +317,8 @@ async function loadView(initial=null) {
   if(view==="profileView"){
     el("storagePolicy").hidden=true;
     el("profileForm").hidden=true;
-    const me=initial||await api("me?view=profileView");
+    const me=initial||await withSkeleton(el("profileLoading"), api("me?view=profileView"),
+      profile.role==="dono"?"profileOwner":"profile");
     if(request!==viewRequest)return;
     profile=me;
     settings(me);
@@ -325,7 +326,9 @@ async function loadView(initial=null) {
     return;
   }
   if(view==="documentsView"){
-    const [me]=await Promise.all([initial||api("me?view=documentsView"),loadLibrary(),import("/charts.bundle.js")]);
+    const [me]=await withSkeleton(el("overviewArea"),Promise.all([
+      initial||api("me?view=documentsView"),loadLibrary(),import("/charts.bundle.js")
+    ]));
     if(request!==viewRequest)return;
     profile=me;
     renderDashboard();

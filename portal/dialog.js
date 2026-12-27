@@ -58,6 +58,12 @@ function pendingLayout(kind) {
   const card=i=>make("div","ghost-card",pair(i),row(bar("32%"),bar("48%")),row(bar("45%"),bar("30%","action-shape")));
   const cards=(...items)=>make("div","ghost-cards",...items);
   switch(kind){
+    case "profile":
+    case "profileOwner":
+      root.append(cards(...repeat(kind==="profileOwner"?2:1,i=>
+        make("div","ghost-card",bar("42%"),...repeat(4,j=>row(pair(i+j),bar("36%","action-shape")))))));
+      break;
+    case "overviewArea":root.append(cards(...repeat(3,card)));break;
     case "lookup":
       root.append(fields(),cards(make("div","ghost-card",...repeat(2,i=>row(pair(i),pair(i+1)))),make("div","ghost-card",bar("32%"),...repeat(2,i=>row(bar("48%"),bar("60px","action-shape"))))));
       break;
