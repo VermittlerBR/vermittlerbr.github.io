@@ -251,8 +251,8 @@ body:has(dialog[open]) { overflow:hidden; }
 .activity-placeholder i:nth-child(n+4) { grid-column:span 3; min-height:300px; }
 @keyframes loading-panel { to { background-position:-250% 0; } }
 @media(prefers-reduced-motion:reduce) { .activity-placeholder i { animation:none; } }
-.activity-column { display:grid; align-content:start; gap:14px; min-width:0; }
-.activity-volume dl { display:grid; gap:12px; margin-top:16px; }
+.activity-volume { grid-column:1/-1; }
+.activity-volume dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:12px 32px; margin-top:16px; }
 .activity-volume dl div { display:flex; gap:10px; align-items:center; justify-content:space-between; }
 .activity-volume dd { font-size:20px; font-weight:600; }
 .activity-days { position:relative; grid-column:1/-1; }
