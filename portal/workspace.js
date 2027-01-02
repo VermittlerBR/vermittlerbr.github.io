@@ -100,6 +100,7 @@ window.addEventListener("workspace-logout", () => {
   el("employeeUrl").value = "";
   el("inviteOutput").hidden = true;
   el("profileForm").reset();
+  renderPortability(null);
   if (location.pathname==="/consulta/"||Object.values(routes).includes(location.hash.slice(1)))history.replaceState(null,"","/");
   showWorkspace("documentsView");
   document.title = "Atendimento · Vermittler";
@@ -317,6 +318,7 @@ async function loadView(initial=null) {
   if(view==="profileView"){
     el("storagePolicy").hidden=true;
     el("profileForm").hidden=true;
+    renderPortability(null);
     const me=initial||await withSkeleton(el("profileLoading"), api("me?view=profileView"),
       profile.role==="dono"?"profileOwner":"profile");
     if(request!==viewRequest)return;

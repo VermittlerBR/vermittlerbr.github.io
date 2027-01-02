@@ -353,3 +353,17 @@ main > #entry.login-layout:not(.signed-in,[hidden]) {
   }
   dialog[open]::backdrop { animation:portal-enter 160ms ease-out; }
 }
+
+#entry .access-nav:has(a[href="/termos/"]) {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px;
+}
+#portability { grid-column: 1/-1; margin: 0; max-width: none; }
+#portability:not([hidden]), #portability form, .rule-list, .rule-list fieldset { display: grid; gap: 14px; }
+.rule-list fieldset { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 10px; }
+.rule-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+.rule-list .rule-toggle { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.rule-list .rule-toggle input { width: 18px; height: 18px; flex: none; }
+.rule-list button { justify-self: start; }
+#portability .rule-warning { color: var(--negative); font-weight: 600; }
+#portability :is(input,select) { min-width: 0; max-width: 100%; }
+#portability .actions { flex-wrap: wrap; }

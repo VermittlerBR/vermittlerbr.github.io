@@ -575,6 +575,7 @@ function loadLibrary(){
   return pending;
 }
 function settings(me){
+  renderPortability(me.portability);
   el("avatar").hidden = !me.photo;
   if (me.photo) el("avatar").src = me.photo;
   el("profileForm").elements.name.value = me.name;

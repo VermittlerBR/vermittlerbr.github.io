@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <link rel="icon" href="/rubi.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
     <title>Atendimento · Vermittler</title>
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/wiki.css" />
@@ -23,10 +24,9 @@
         <aside class="login-brand">
           <img src="/rubi.svg" alt="" /><span>Vermittler</span>
           <div class="login-copy">
-            <h2>Mais clareza para cada atendimento.</h2>
+            <h2>Atendimento de crédito consignado</h2>
             <p>
-              Uma visão organizada dos documentos, clientes e simulações da sua
-              equipe.
+              Consulte vínculos SIAPE e simule refinanciamento ou portabilidade para cada cliente.
             </p>
             <div class="login-features" aria-label="Recursos do portal">
               <div>
@@ -36,15 +36,15 @@
                     <circle cx="31" cy="35" r="4.5"/><path d="M22 49c1-9 17-9 18 0"/>
                   </svg></span>
                 <div>
-                  <strong>Documentos em um só lugar</strong
-                  ><small>Encontre rapidamente o que precisa.</small>
+                  <strong>Documentos por cliente</strong
+                  ><small>Consulte os PDFs e compare versões.</small>
                 </div>
               </div>
               <div>
                 <span aria-hidden="true"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-briefcase" > <path stroke="none" d="M0 0h24v24H0z" fill="none" /> <path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" /> <path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2" /> <path d="M12 12l0 .01" /> <path d="M3 13a20 20 0 0 0 18 0" /> </svg></span>
                 <div>
                   <strong>Acompanhe sua carteira</strong
-                  ><small>Tenha contexto em cada atendimento.</small>
+                  ><small>Veja quem atende cada cliente.</small>
                 </div>
               </div>
               <div>
@@ -52,7 +52,7 @@
                 <div>
                   <strong>Trabalho em equipe</strong
                   ><small
-                    >Acompanhe a atividade e o andamento dos clientes.</small
+                    >Confira os envios e as revisões da equipe.</small
                   >
                 </div>
               </div>
@@ -65,7 +65,7 @@
           </div>
           <h1>Acesso à equipe</h1>
           <p class="form-description">
-            Entre com suas credenciais para acessar seu espaço de trabalho.
+            Consulte clientes SIAPE, organize PDFs e simule crédito consignado.
           </p>
           <form id="login">
             <label
@@ -87,6 +87,7 @@
           <div id="entryStatus"></div>
           <nav class="access-nav">
             <a href="/recuperar/">Esqueceu a senha?</a>
+            <a href="/termos/">Termos de serviço</a>
           </nav>
         </div>
       </section>
@@ -250,12 +251,8 @@
           </section>
           <section id="profileView" hidden>
             <div class="title"><h1>Configurações</h1></div>
-            <section class="panel appearance" aria-labelledby="appearanceTitle">
-              <div><h2 id="appearanceTitle">Aparência</h2><p>Salva neste navegador e aplicada às abas abertas.</p></div>
-              <label>Tema do site<select id="siteTheme"><option value="escuro">Rubi escuro</option><option value="claro">Rubi claro</option><option value="azul">Azul oceano</option></select></label>
-              <label>Consulta de clientes<select id="lookupTheme"><option value="">Usar tema do site</option><option value="claro">Sempre claro</option><option value="escuro">Sempre escuro</option><option value="azul">Sempre azul</option></select></label>
-            </section>
             <div id="profileLoading"></div>
+            <section id="portability" class="panel" hidden></section>
             <section class="panel" id="storagePolicy" hidden aria-labelledby="storageTitle">
               <div class="panel-heading"><h2 id="storageTitle">Economia de armazenamento</h2><span id="storageUsage"></span></div>
               <div class="storage-row">
@@ -337,6 +334,7 @@
     <script src="/config.js"></script>
     <script src="/portal/sections.js"></script>
     <script src="/portal/dialog.js"></script>
+    <script src="/portal/portabilidade.js"></script>
     <script src="/app.js"></script>
     <script src="/portal/workspace.js"></script>
   </body>
